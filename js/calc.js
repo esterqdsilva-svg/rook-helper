@@ -97,7 +97,7 @@ function xpMultiplier(creatureName, boosts) {
   if (boosts.doubleXp) rate += 1;
   if (boosts.xpBoost) rate += 0.5;
   if (boosts.stamina === "verde" && boosts.premium) rate *= 1.5;
-  if (boosts.stamina === "laranja") rate *= 0.5;
+  if (boosts.stamina === "vermelha") rate *= 0.5;
   // A criatura boostada dá o dobro da experiência base.
   const boosted = boosts.boostedName && boosts.boostedName === creatureName ? 2 : 1;
   return rate * boosted;

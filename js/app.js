@@ -39,9 +39,10 @@ function saveInputs() {
 function loadInputs() {
   try {
     const s = JSON.parse(localStorage.getItem("rook.inputs") || "{}");
-    for (const [id, v] of Object.entries(s)) {
+    for (let [id, v] of Object.entries(s)) {
       const el = $(id);
       if (!el) continue;
+      if (id === "stamina" && v === "laranja") v = "vermelha"; // nome antigo
       if (el.type === "checkbox") el.checked = v; else el.value = v;
     }
   } catch (e) { /* ignora */ }
@@ -127,6 +128,7 @@ function renderPersonagem() {
   const b = getBoosts();
   const rate = xpMultiplier("__nenhum__", b);
   $("notaPA").hidden = !(b.stamina === "verde" && !b.premium);
+  $("notaVermelha").hidden = b.stamina !== "vermelha";
   $("notaMount").hidden = !(p.mount && !b.premium);
   const eventos = [b.doubleXp && "Double XP", b.rapid && "Rapid Respawn"].filter(Boolean);
   $("resumoPersonagem").innerHTML = `
@@ -359,7 +361,7 @@ function renderStamina() {
   const diaTxt = { "-2": "anteontem", "-1": "ontem", "0": "hoje", "1": "amanhã" }[dias];
   const quando = diaTxt ? `${diaTxt} (${semana})` : semana;
   const falta = (volta - agora) / 60000;
-  const ateLaranja = Math.max(0, a - 14 * 60);
+  const ateVermelha = Math.max(0, a - 14 * 60);
   const verde = Math.max(0, a - 39 * 60);
   const topo = !off ? null : falta <= 0 ? `
     <div class="sub">Deslogou ${saidaTxt}: sua stamina ficou ${alvoTxt} às ${hora} de ${quando}</div>
@@ -371,10 +373,13 @@ function renderStamina() {
   const topoCheio = `
     <div class="big">Já está ${alvoTxt}</div>
     <div class="sub">Pode logar quando quiser.</div>`;
-  $("resultadoStamina").innerHTML = `${topo || topoCheio}
+  const avisoVermelha = a < 14 * 60
+    ? `<p class="aviso-vermelho">⚠ Com ${hm("stAtual")} sua stamina está <b>vermelha</b>: você ganha só <b>metade da XP</b>. Descanse até passar de 14:00.</p>`
+    : "";
+  $("resultadoStamina").innerHTML = `${avisoVermelha}${topo || topoCheio}
     <div style="margin-top:12px">
       <div class="kv"><span>Stamina verde restante (+50%)</span><b>${fmtHoras(verde / 60)}</b></div>
-      <div class="kv"><span>Pode caçar até ficar laranja</span><b>${fmtHoras(ateLaranja / 60)}</b></div>
+      <div class="kv"><span>Pode caçar até ficar vermelha (metade da XP)</span><b>${fmtHoras(ateVermelha / 60)}</b></div>
       <div class="kv"><span>Recuperar de 39h até 42h</span><b>18h 10min offline</b></div>
     </div>`;
 }

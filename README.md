@@ -5,7 +5,7 @@ Calculadoras para quem joga em Rookgaard (rookstayers):
 - **Bichos**: dano por golpe, golpes para matar, tempo por kill e XP/h contra cada bicho de Rook, a partir do level, skill, arma e modo de luta.
 - **Rotas**: junte hunts, ajuste quantos bichos tem em cada uma e veja a XP/h considerando respawn e tempo andando, com e sem bônus.
 - **Meta de level**: quanto tempo (e quantos dias) falta até o level que você quer.
-- **Stamina**: quanto tempo offline para recuperar, quando pode logar de novo e quanto falta para ficar laranja.
+- **Stamina**: quanto tempo offline para recuperar, quando pode logar de novo e quanto falta para ficar vermelha (metade da XP).
 - **Hoje**: o boosted creature do dia (e se ele existe em Rook) e a chance estimada de raid do Apprentice Sheng, Munster, Rottie e Teleskor no seu mundo.
 
 É um site estático: HTML, CSS e JavaScript puros, sem build e sem servidor.

@@ -53,9 +53,10 @@
         <select id="stamina">
           <option value="verde">Verde (42h–39h): +50% se for PA</option>
           <option value="normal" selected>Normal (39h–14h)</option>
-          <option value="laranja">Laranja (abaixo de 14h): −50%</option>
+          <option value="vermelha">Vermelha (abaixo de 14h): metade da XP</option>
         </select>
       </label>
+      <p class="aviso-vermelho" id="notaVermelha" hidden>⚠ Stamina vermelha: você ganha só <b>metade da XP</b>.</p>
       <p class="nota" id="notaPA" hidden>A stamina verde só dá +50% para quem é PA.</p>
       <label class="check"><input type="checkbox" id="xpBoost"> XP Boost da loja (+50%)</label>
       <label>Boosted creature
@@ -191,7 +192,7 @@
           <p><b>Acerto na distância</b>: tabela da TibiaWiki por distância e tipo de arma (até 75% para spear/stone, até 90% para arco).</p>
           <p><b>Tempo por kill</b>: um ataque a cada 2 segundos, mais os "segundos extras" que você configura.</p>
           <p><b>Rotas</b>: somamos o tempo para matar tudo, mais o tempo andando. Se a volta for mais rápida que o respawn, nem todo bicho terá renascido, e o cálculo desconta isso.</p>
-          <p><b>Taxa de XP</b> (como explica a TibiaWiki): <code>(100% + 100% Double XP + 50% XP Boost) × 1,5 stamina verde</code>. A stamina verde (42h até 39h) só vale para <b>PA</b> e multiplica todo o resto. Exemplo: PA na stamina verde + XP Boost + Double XP = <b>375%</b>. Stamina laranja corta pela metade.</p>
+          <p><b>Taxa de XP</b> (como explica a TibiaWiki): <code>(100% + 100% Double XP + 50% XP Boost) × 1,5 stamina verde</code>. A stamina verde (42h até 39h) só vale para <b>PA</b> e multiplica todo o resto. Exemplo: PA na stamina verde + XP Boost + Double XP = <b>375%</b>. Stamina <b>vermelha</b> (abaixo de 14h) dá <b>metade da XP</b>.</p>
           <p><b>Boosted creature</b>: 2× XP, 2× loot e respawn 2× mais rápido. <b>Rapid Respawn</b>: 5× mais rápido; junto com o boosted, 7×.</p>
           <p><b>Montaria</b>: +10 de speed (speed base = 109 + level). O tempo andando das hunts é informado a pé e diminui na proporção da speed. Sem PA, só vale o Rented Horse ou montaria comprada no Market.</p>
           <p>Confirme no jogo se o XP Boost está valendo em Rookgaard.</p>
