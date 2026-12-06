@@ -59,6 +59,9 @@
         <select id="boostedSel"></select>
       </label>
 
+      <label class="check"><input type="checkbox" id="mount"> Montaria (+10 de speed)</label>
+      <p class="nota" id="notaMount" hidden>Sem PA, só vale o Rented Horse ou montaria comprada no Market.</p>
+
       <h3>Evento no Tibia</h3>
       <label class="check"><input type="checkbox" id="doubleXp"> Double XP (+100%)</label>
       <label class="check"><input type="checkbox" id="rapid"> Rapid Respawn (5× mais rápido)</label>
@@ -173,6 +176,7 @@
           <p><b>Rotas</b>: somamos o tempo para matar tudo, mais o tempo andando. Se a volta for mais rápida que o respawn, nem todo bicho terá renascido, e o cálculo desconta isso.</p>
           <p><b>Taxa de XP</b> (como explica a TibiaWiki): <code>(100% + 100% Double XP + 50% XP Boost) × 1,5 stamina verde</code>. A stamina verde (42h até 39h) só vale para <b>PA</b> e multiplica todo o resto. Exemplo: PA na stamina verde + XP Boost + Double XP = <b>375%</b>. Stamina laranja corta pela metade.</p>
           <p><b>Boosted creature</b>: 2× XP, 2× loot e respawn 2× mais rápido. <b>Rapid Respawn</b>: 5× mais rápido; junto com o boosted, 7×.</p>
+          <p><b>Montaria</b>: +10 de speed (speed base = 109 + level). O tempo andando das hunts é informado a pé e diminui na proporção da speed. Sem PA, só vale o Rented Horse ou montaria comprada no Market.</p>
           <p>Confirme no jogo se o XP Boost está valendo em Rookgaard.</p>
           <p><b>Dados</b>: TibiaWiki (lido em 06/12/2026) e TibiaData API. As quantidades de bichos por hunt são estimativas. Achou um número errado? Edite <code>js/data.js</code>.</p>
           <p class="aviso">Ferramenta de fã, sem ligação com a CipSoft. Tibia é marca da CipSoft GmbH.</p>

@@ -9,6 +9,17 @@ function baseDamage(level) {
   return Math.floor(level / 5);
 }
 
+/* Speed do personagem (TibiaWiki): 109 + level, +10 com montaria. */
+const MOUNT_SPEED = 10;
+function playerSpeed(level, mount) {
+  return 109 + level + (mount ? MOUNT_SPEED : 0);
+}
+
+/* O tempo andando das hunts é informado "a pé"; com montaria cai na proporção da speed. */
+function travelFactor(level, mount) {
+  return playerSpeed(level, false) / playerSpeed(level, mount);
+}
+
 /* Vida de um personagem sem vocação. */
 function playerHP(level) {
   return 5 * (level + 29);

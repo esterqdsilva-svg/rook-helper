@@ -25,7 +25,7 @@ let lastRoute = null;         // resultado da rota atual (usado na Meta)
 let lastBest = null;          // melhor bicho (usado na Meta)
 
 /* ---------- salvar / carregar ---------- */
-const SAVE_IDS = ["level", "weapon", "skill", "mode", "dist", "premium", "stamina", "xpBoost", "doubleXp", "rapid", "boostedSel", "overhead", "respawn",
+const SAVE_IDS = ["level", "weapon", "skill", "mode", "dist", "premium", "mount", "stamina", "xpBoost", "doubleXp", "rapid", "boostedSel", "overhead", "respawn",
   "showBosses", "metaLevel", "metaPct", "metaAlvo", "metaFonte", "metaManual", "metaHorasDia", "stAtual", "stAlvo", "stDia"];
 
 function saveInputs() {
@@ -67,6 +67,7 @@ function getPlayer() {
     weapon,
     mode: $("mode").value,
     dist: num($("dist").value),
+    mount: $("mount").checked,
   };
 }
 function boostedName() {
@@ -125,11 +126,13 @@ function renderPersonagem() {
   const b = getBoosts();
   const rate = xpMultiplier("__nenhum__", b);
   $("notaPA").hidden = !(b.stamina === "verde" && !b.premium);
+  $("notaMount").hidden = !(p.mount && !b.premium);
   const eventos = [b.doubleXp && "Double XP", b.rapid && "Rapid Respawn"].filter(Boolean);
   $("resumoPersonagem").innerHTML = `
     <div><span>Dano médio (attack value)</span><b>${fmt(av)}</b></div>
     ${isDist ? `<div><span>Chance de acerto</span><b>${fmt(hit * 100)}%</b></div>` : ""}
     <div><span>Vida</span><b>${fmt(playerHP(p.level))} HP</b></div>
+    <div><span>Speed</span><b>${playerSpeed(p.level, p.mount)}${p.mount ? " (montado)" : ""}</b></div>
     <div><span>Taxa de XP</span><b>${fmt(rate * 100)}%</b></div>
     ${b.boostedName ? `<div><span>Boosted</span><b>${b.boostedName} (2×)</b></div>` : ""}
     ${eventos.length ? `<div><span>Evento</span><b>${eventos.join(" + ")}</b></div>` : ""}`;
@@ -192,7 +195,7 @@ function renderHunts() {
       <div class="add-mob">
         <select class="h-newmob"><option value="">+ adicionar bicho…</option>${mobOptions(Object.keys(h.mobs))}</select>
       </div>
-      <div class="travel"><span>Minutos andando por volta</span>
+      <div class="travel"><span>Minutos andando por volta (a pé)</span>
         <input type="text" inputmode="decimal" autocomplete="off" min="0" step="0.5" value="${h.travelMin}" class="h-travel" aria-label="Minutos andando">
       </div>
     </div>`).join("") +
@@ -207,7 +210,9 @@ function routeResult(boosts) {
     travel += +h.travelMin || 0;
     for (const [m, n] of Object.entries(h.mobs)) mobs[m] = (mobs[m] || 0) + (+n || 0);
   }
-  return { mobs, travel, r: routeStats(getPlayer(), mobs, travel, boosts, overhead(), respawn()) };
+  const p = getPlayer();
+  travel *= travelFactor(p.level, p.mount);
+  return { mobs, travel, r: routeStats(p, mobs, travel, boosts, overhead(), respawn()) };
 }
 function renderRota() {
   const sel = hunts.filter(h => h.on);
@@ -217,7 +222,7 @@ function renderRota() {
     return;
   }
   const b = getBoosts();
-  const { r, mobs } = routeResult(b);
+  const { r, mobs, travel } = routeResult(b);
   lastRoute = r;
   if (r.impossible) {
     $("resultadoRota").innerHTML = `<p class="nao-mata">Com esse personagem você não consegue causar dano em: ${r.impossible.join(", ")}. Tire esses bichos da rota ou aumente a skill/arma.</p>`;
@@ -236,6 +241,7 @@ function renderRota() {
     <div class="sub">Rota: ${sel.map(h => h.name).join(" + ")}</div>
     <div class="big">${fmt(r.xph)} XP/h</div>
     <div class="sub">com o que você marcou · ${fmt(r.kph)} kills por hora · uma volta leva ${fmt(r.loopSeconds / 60, 1)} min</div>
+    ${getPlayer().mount ? `<div class="sub">Montado: ${fmt(travel, 1)} min andando por volta, em vez de ${fmt(travel / travelFactor(getPlayer().level, true), 1)} min a pé.</div>` : ""}
     ${boostedInRoute ? `<p><span class="tag boost">BOOSTED</span> ${b.boostedName} está na sua rota: 2× XP e respawn 2× mais rápido.</p>` : ""}
     <div class="comparativo">${scenarios.map(([t, v]) => `<div><small>${t}</small><b>${fmt(v)}</b></div>`).join("")}</div>
     <div class="tabela-wrap"><table>
