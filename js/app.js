@@ -1,0 +1,440 @@
+/* =====================================================================
+   INTERFACE
+   ===================================================================== */
+const $ = (id) => document.getElementById(id);
+const fmt = (n, d = 0) => Number(n).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+const API = "https://api.tibiadata.com/v5";
+const DEFAULT_WORLD = "Belobra"; // mundo da galera
+
+let todayBoosted = null;      // { name, image_url } vindo da API
+let lastRoute = null;         // resultado da rota atual (usado na Meta)
+let lastBest = null;          // melhor bicho (usado na Meta)
+
+/* ---------- salvar / carregar ---------- */
+const SAVE_IDS = ["level", "weapon", "skill", "mode", "dist", "stamina", "xpBoost", "boostedSel", "overhead", "respawn",
+  "showBosses", "metaLevel", "metaPct", "metaAlvo", "metaFonte", "metaManual", "metaHorasDia", "stAtual", "stAlvo"];
+
+function saveInputs() {
+  const s = {};
+  for (const id of SAVE_IDS) {
+    const el = $(id);
+    s[id] = el.type === "checkbox" ? el.checked : el.value;
+  }
+  localStorage.setItem("rook.inputs", JSON.stringify(s));
+}
+function loadInputs() {
+  try {
+    const s = JSON.parse(localStorage.getItem("rook.inputs") || "{}");
+    for (const [id, v] of Object.entries(s)) {
+      const el = $(id);
+      if (!el) continue;
+      if (el.type === "checkbox") el.checked = v; else el.value = v;
+    }
+  } catch (e) { /* ignora */ }
+}
+
+/* ---------- hunts (com edição do usuário) ---------- */
+let hunts = loadHunts();
+function loadHunts() {
+  try {
+    const s = JSON.parse(localStorage.getItem("rook.hunts.v1"));
+    if (Array.isArray(s) && s.length) return s;
+  } catch (e) { /* ignora */ }
+  return HUNTS.map(h => ({ ...h, mobs: { ...h.mobs }, on: h.id === "trolls" }));
+}
+function saveHunts() { localStorage.setItem("rook.hunts.v1", JSON.stringify(hunts)); }
+
+/* ---------- leitura do personagem ---------- */
+function getPlayer() {
+  const weapon = WEAPONS.find(w => w.name === $("weapon").value) || WEAPONS[0];
+  return {
+    level: Math.max(1, +$("level").value || 1),
+    skill: Math.max(0, +$("skill").value || 10),
+    weapon,
+    mode: $("mode").value,
+    dist: +$("dist").value,
+  };
+}
+function boostedName() {
+  const v = $("boostedSel").value;
+  if (v === "auto") return todayBoosted && CREATURES.some(c => c.name === todayBoosted.name) ? todayBoosted.name : null;
+  if (v === "nenhum") return null;
+  return v;
+}
+function getBoosts(over = {}) {
+  return {
+    boostedName: boostedName(),
+    xpBoost: $("xpBoost").checked,
+    stamina: $("stamina").value,
+    ...over,
+  };
+}
+const overhead = () => Math.max(0, +$("overhead").value || 0);
+const respawn = () => Math.max(10, +$("respawn").value || 60);
+
+/* ---------- setup ---------- */
+function fillSelects() {
+  const groups = { sword: "Espadas (sword)", club: "Clavas (club)", axe: "Machados (axe)", distance: "Distância" };
+  $("weapon").innerHTML = Object.entries(groups).map(([t, label]) =>
+    `<optgroup label="${label}">` +
+    WEAPONS.filter(w => w.type === t).map(w => `<option value="${w.name}">${w.name} (atk ${w.atk})</option>`).join("") +
+    `</optgroup>`).join("");
+  $("weapon").value = "Sword";
+  refreshBoostedSelect();
+}
+function refreshBoostedSelect() {
+  const keep = $("boostedSel").value || "auto";
+  const autoTxt = todayBoosted
+    ? `Automático (hoje: ${todayBoosted.name})`
+    : "Automático (boosted de hoje)";
+  $("boostedSel").innerHTML =
+    `<option value="auto">${autoTxt}</option><option value="nenhum">Nenhum</option>` +
+    `<optgroup label="Simular">` +
+    CREATURES.filter(c => !c.boss).map(c => `<option value="${c.name}">${c.name}</option>`).join("") +
+    `</optgroup>`;
+  $("boostedSel").value = keep;
+}
+
+/* ---------- personagem ---------- */
+function renderPersonagem() {
+  const p = getPlayer();
+  const isDist = p.weapon.type === "distance";
+  $("modeWrap").hidden = isDist;
+  $("distWrap").hidden = !isDist;
+  const skillNames = { sword: "Sword fighting", club: "Club fighting", axe: "Axe fighting", distance: "Distance fighting" };
+  $("skillLabel").textContent = skillNames[p.weapon.type];
+  const av = attackValue(p);
+  const hit = isDist ? distanceHitChance(p.skill, p.dist, p.weapon.hands) : 1;
+  const b = getBoosts();
+  const rate = xpMultiplier("__nenhum__", b);
+  $("resumoPersonagem").innerHTML = `
+    <div><span>Dano médio (attack value)</span><b>${fmt(av)}</b></div>
+    ${isDist ? `<div><span>Chance de acerto</span><b>${fmt(hit * 100)}%</b></div>` : ""}
+    <div><span>Vida</span><b>${fmt(playerHP(p.level))} HP</b></div>
+    <div><span>Taxa de XP</span><b>${fmt(rate * 100)}%</b></div>
+    ${b.boostedName ? `<div><span>Boosted</span><b>${b.boostedName} (2×)</b></div>` : ""}`;
+}
+
+/* ---------- aba bichos ---------- */
+function dangerClass(c, hp) {
+  const r = c.maxDmg / hp;
+  if (r < 0.08) return ["p-baixo", "Baixo"];
+  if (r < 0.16) return ["p-medio", "Médio"];
+  if (r < 0.3) return ["p-alto", "Alto"];
+  return ["p-mortal", "Muito alto"];
+}
+function renderBichos() {
+  const p = getPlayer();
+  const b = getBoosts();
+  const hp = playerHP(p.level);
+  const list = CREATURES.filter(c => $("showBosses").checked || !c.boss)
+    .map(c => ({ c, s: xpPerHourSingle(p, c, b, overhead()) }))
+    .sort((a, z) => z.s.xph - a.s.xph);
+  lastBest = list.find(x => !x.c.boss && x.s.xph > 0) || null;
+  $("tabelaBichos").querySelector("tbody").innerHTML = list.map(({ c, s }, i) => {
+    const [cls, txt] = dangerClass(c, hp);
+    const ok = isFinite(s.killSeconds);
+    const tags = (c.name === b.boostedName ? `<span class="tag boost">BOOSTED 2×</span>` : "") +
+      (c.boss ? `<span class="tag boss">boss</span>` : "") +
+      (c.armorEstimada ? `<span class="tag est" title="Armadura não informada na wiki: valor estimado">arm. ≈</span>` : "");
+    return `<tr class="${i === 0 && ok ? "top1" : ""}">
+      <td>${c.name}${tags}</td>
+      <td>${c.hp}</td><td>${c.exp}</td><td>${c.armor}</td>
+      <td>${fmt(s.perAttack, 1)}</td>
+      <td>${ok ? fmt(s.attacks, 1) : "—"}</td>
+      <td>${ok ? fmt(s.killSeconds, 0) + " s" : `<span class="nao-mata">não fura</span>`}</td>
+      <td>${ok ? fmt(s.kph) : "—"}</td>
+      <td class="xph">${ok ? fmt(s.xph) : "0"}</td>
+      <td class="perigo ${cls}">${txt}</td>
+    </tr>`;
+  }).join("");
+}
+
+/* ---------- aba rotas ---------- */
+function mobOptions(exclude = []) {
+  return CREATURES.filter(c => !exclude.includes(c.name))
+    .map(c => `<option value="${c.name}">${c.name}</option>`).join("");
+}
+function renderHunts() {
+  $("listaHunts").innerHTML = hunts.map((h, i) => `
+    <div class="hunt ${h.on ? "on" : ""}" data-i="${i}">
+      <div class="hunt-topo">
+        <input type="checkbox" class="h-on" ${h.on ? "checked" : ""} aria-label="Usar ${h.name}">
+        <div><b>${h.name}</b><small>${h.where || "Hunt personalizada"}</small></div>
+        ${h.custom ? `<button class="del" title="Apagar">✕</button>` : ""}
+      </div>
+      <div class="mobs">
+        ${Object.entries(h.mobs).map(([m, n]) => `
+          <div class="mob"><span>${m}</span>
+            <input type="number" min="0" max="99" value="${n}" data-mob="${m}" class="h-count" aria-label="Quantidade de ${m}">
+          </div>`).join("")}
+      </div>
+      <div class="add-mob">
+        <select class="h-newmob"><option value="">+ adicionar bicho…</option>${mobOptions(Object.keys(h.mobs))}</select>
+      </div>
+      <div class="travel"><span>Minutos andando por volta</span>
+        <input type="number" min="0" step="0.5" value="${h.travelMin}" class="h-travel" aria-label="Minutos andando">
+      </div>
+    </div>`).join("") +
+    `<div class="hunt" style="display:flex;align-items:center;justify-content:center">
+       <button class="btn mini sec" id="resetHunts" style="margin:0">Restaurar hunts padrão</button>
+     </div>`;
+}
+function routeResult(boosts) {
+  const mobs = {};
+  let travel = 0;
+  for (const h of hunts.filter(h => h.on)) {
+    travel += +h.travelMin || 0;
+    for (const [m, n] of Object.entries(h.mobs)) mobs[m] = (mobs[m] || 0) + (+n || 0);
+  }
+  return { mobs, travel, r: routeStats(getPlayer(), mobs, travel, boosts, overhead(), respawn()) };
+}
+function renderRota() {
+  const sel = hunts.filter(h => h.on);
+  if (!sel.length) {
+    lastRoute = null;
+    $("resultadoRota").innerHTML = `<p class="sub">Marque pelo menos uma hunt acima.</p>`;
+    return;
+  }
+  const b = getBoosts();
+  const { r, mobs } = routeResult(b);
+  lastRoute = r;
+  if (r.impossible) {
+    $("resultadoRota").innerHTML = `<p class="nao-mata">Com esse personagem você não consegue causar dano em: ${r.impossible.join(", ")}. Tire esses bichos da rota ou aumente a skill/arma.</p>`;
+    return;
+  }
+  const sc = (over) => routeResult(getBoosts(over)).r.xph;
+  const scenarios = [
+    ["Sem bônus", sc({ xpBoost: false, stamina: "normal", boostedName: null })],
+    ["Com seus bônus", r.xph],
+    ["+ XP Boost", sc({ xpBoost: true })],
+    ["+ XP Boost + stamina verde", sc({ xpBoost: true, stamina: "verde" })],
+  ];
+  const boostedInRoute = b.boostedName && mobs[b.boostedName];
+  $("resultadoRota").innerHTML = `
+    <div class="sub">Rota: ${sel.map(h => h.name).join(" + ")}</div>
+    <div class="big">${fmt(r.xph)} XP/h</div>
+    <div class="sub">${fmt(r.kph)} kills por hora · uma volta leva ${fmt(r.loopSeconds / 60, 1)} min</div>
+    ${boostedInRoute ? `<p><span class="tag boost">BOOSTED</span> ${b.boostedName} está na sua rota: 2× XP e respawn 2× mais rápido.</p>` : ""}
+    <div class="comparativo">${scenarios.map(([t, v]) => `<div><small>${t}</small><b>${fmt(v)}</b></div>`).join("")}</div>
+    <div class="tabela-wrap"><table>
+      <thead><tr><th>Bicho</th><th>Qtd.</th><th>Kills/volta</th><th>Tempo/kill</th><th>XP/volta</th></tr></thead>
+      <tbody>${r.rows.map(x => `<tr>
+        <td>${x.c.name}${x.c.name === b.boostedName ? `<span class="tag boost">2×</span>` : ""}</td>
+        <td>${x.count}</td><td>${fmt(x.kills, 1)}</td><td>${fmt(x.f.killSeconds)} s</td>
+        <td>${fmt(x.kills * x.c.exp * x.mult)}</td></tr>`).join("")}</tbody>
+    </table></div>
+    <p class="sub">Se "Kills/volta" for menor que a quantidade, a volta está mais rápida que o respawn. Adicionar outra hunt à rota aproveita esse tempo.</p>`;
+}
+
+/* ---------- aba meta ---------- */
+function renderMeta() {
+  $("metaManualWrap").hidden = $("metaFonte").value !== "manual";
+  const L = Math.max(1, +$("metaLevel").value || 1);
+  const pct = Math.min(99.99, Math.max(0, +$("metaPct").value || 0)) / 100;
+  const T = Math.max(L + 1, +$("metaAlvo").value || L + 1);
+  const atual = expForLevel(L) + pct * (expForLevel(L + 1) - expForLevel(L));
+  const falta = expForLevel(T) - atual;
+  let xph = 0, fonte = "";
+  const f = $("metaFonte").value;
+  if (f === "rota") { xph = lastRoute && lastRoute.xph || 0; fonte = "rota marcada"; }
+  else if (f === "melhor") { xph = lastBest ? lastBest.s.xph : 0; fonte = lastBest ? `${lastBest.c.name} sem parar` : ""; }
+  else { xph = +$("metaManual").value || 0; fonte = "valor digitado"; }
+  const hpd = Math.max(0.5, +$("metaHorasDia").value || 1);
+  if (!xph) {
+    $("resultadoMeta").innerHTML = `<p class="sub">Monte uma rota na aba Rotas (ou escolha outra fonte de XP/h).</p>`;
+    return;
+  }
+  const horas = falta / xph;
+  $("resultadoMeta").innerHTML = `
+    <div class="sub">Do level ${L} (${fmt(pct * 100)}%) até o level ${T}</div>
+    <div class="big">${fmtHoras(horas)}</div>
+    <div class="sub">de hunt, ou cerca de <b>${fmt(Math.ceil(horas / hpd))} dia(s)</b> caçando ${fmt(hpd, 1)}h por dia</div>
+    <div style="margin-top:12px">
+      <div class="kv"><span>XP que falta</span><b>${fmt(falta)}</b></div>
+      <div class="kv"><span>XP/h usada (${fonte})</span><b>${fmt(xph)}</b></div>
+      <div class="kv"><span>Stamina gasta</span><b>${fmtHoras(horas)}</b></div>
+      <div class="kv"><span>Próximo level (${L + 1}) em</span><b>${fmtHoras((expForLevel(L + 1) - atual) / xph)}</b></div>
+    </div>`;
+}
+function fmtHoras(h) {
+  if (!isFinite(h)) return "—";
+  const t = Math.round(h * 60);
+  const hh = Math.floor(t / 60), mm = t % 60;
+  return hh ? `${fmt(hh)}h ${String(mm).padStart(2, "0")}min` : `${mm} min`;
+}
+
+/* ---------- aba stamina ---------- */
+function parseHM(s) {
+  const m = String(s).trim().match(/^(\d{1,2})(?::(\d{1,2}))?$/);
+  if (!m) return null;
+  return Math.min(42 * 60, +m[1] * 60 + (+m[2] || 0));
+}
+function renderStamina() {
+  const a = parseHM($("stAtual").value), t = parseHM($("stAlvo").value);
+  if (a == null || t == null) {
+    $("resultadoStamina").innerHTML = `<p class="nao-mata">Use o formato horas:minutos, ex: 30:00</p>`;
+    return;
+  }
+  const off = staminaOfflineMinutes(a, t);
+  let volta = "";
+  if ($("stHora").value && off > 0) {
+    const [h, m] = $("stHora").value.split(":").map(Number);
+    const d = new Date(); d.setHours(h, m, 0, 0); d.setMinutes(d.getMinutes() + off);
+    volta = `<div class="kv"><span>Pode logar a partir de</span><b>${d.toLocaleString("pt-BR", { weekday: "short", hour: "2-digit", minute: "2-digit" })}</b></div>`;
+  }
+  const ateLaranja = Math.max(0, a - 14 * 60);
+  const verde = Math.max(0, a - 39 * 60);
+  $("resultadoStamina").innerHTML = `
+    <div class="sub">Para ir de ${$("stAtual").value} até ${$("stAlvo").value}</div>
+    <div class="big">${off ? fmtHoras(off / 60) : "Já está lá"}</div>
+    <div class="sub">offline</div>
+    <div style="margin-top:12px">
+      ${volta}
+      <div class="kv"><span>Stamina verde restante (+50%)</span><b>${fmtHoras(verde / 60)}</b></div>
+      <div class="kv"><span>Pode caçar até ficar laranja</span><b>${fmtHoras(ateLaranja / 60)}</b></div>
+      <div class="kv"><span>Recuperar de 39h até 42h</span><b>18h 10min offline</b></div>
+    </div>`;
+}
+
+/* ---------- aba hoje ---------- */
+async function loadBoosted() {
+  try {
+    const j = await fetch(`${API}/creatures`).then(r => r.json());
+    todayBoosted = j.creatures.boosted;
+  } catch (e) {
+    todayBoosted = null;
+  }
+  refreshBoostedSelect();
+  renderBoosted();
+  renderAll();
+}
+function renderBoosted() {
+  const banner = $("boostedBanner"), card = $("boostedCard");
+  if (!todayBoosted) {
+    banner.textContent = "Não foi possível carregar o boosted de hoje.";
+    card.innerHTML = `<h3>Boosted creature</h3><p class="sub">A TibiaData não respondeu. Você ainda pode simular um boosted no painel ao lado.</p>`;
+    return;
+  }
+  const inRook = CREATURES.some(c => c.name === todayBoosted.name);
+  const img = `<img src="${todayBoosted.image_url}" alt="">`;
+  banner.className = "boosted-banner" + (inRook ? " rook" : "");
+  banner.innerHTML = `${img}<span>Boosted hoje: <b>${todayBoosted.name}</b>${inRook ? " · tem em Rook!" : ""}</span>`;
+  card.innerHTML = `
+    <h3>Boosted creature de hoje</h3>
+    <div class="boosted-big">${img}<div>
+      <div class="big" style="font-size:1.5rem">${todayBoosted.name}</div>
+      <div class="sub">${inRook
+        ? "Esse bicho existe em Rookgaard! Hoje ele dá 2× XP, 2× loot e renasce 2× mais rápido. As calculadoras já estão contando isso."
+        : "Esse bicho não existe em Rookgaard, então o boosted de hoje não muda nada para vocês."}</div>
+    </div></div>
+    <p class="sub">Muda todo dia no server save. Um bicho boostado fica 30 dias sem poder ser sorteado de novo.</p>`;
+}
+
+async function loadWorlds() {
+  try {
+    const j = await fetch(`${API}/worlds`).then(r => r.json());
+    const names = j.worlds.regular_worlds.map(w => w.name).sort();
+    const saved = localStorage.getItem("rook.world") || DEFAULT_WORLD;
+    $("world").innerHTML = `<option value="">Escolha seu mundo…</option>` + names.map(n => `<option>${n}</option>`).join("");
+    if (names.includes(saved)) $("world").value = saved;
+  } catch (e) {
+    $("world").innerHTML = `<option value="">Não foi possível carregar os mundos</option>`;
+  }
+  renderBosses();
+}
+async function renderBosses() {
+  const world = $("world").value;
+  let stats = null;
+  if (world) {
+    localStorage.setItem("rook.world", world);
+    $("bossInfo").innerHTML = `<p class="sub">Carregando kill statistics de ${world}…</p>`;
+    try {
+      const j = await fetch(`${API}/killstatistics/${encodeURIComponent(world)}`).then(r => r.json());
+      stats = {};
+      for (const e of j.killstatistics.entries) stats[e.race] = e;
+    } catch (e) { stats = null; }
+  }
+  const K = 21; // peso (em dias) da média global
+  $("bossInfo").innerHTML = `<div class="boss-grid">${ROOK_BOSSES.map(b => {
+    const s = stats && stats[b.name];
+    const week = s ? s.last_week_killed : null;
+    const day = s ? s.last_day_killed : null;
+    const rate = week == null ? b.killsPerWorldDay : (week + b.killsPerWorldDay * K) / (7 + K);
+    const p = 1 - Math.exp(-rate);
+    const cada = rate > 0 ? 1 / rate : Infinity;
+    return `<div class="boss ${b.name === "Apprentice Sheng" ? "sheng" : ""}">
+      <b>${b.name}</b>
+      <small>${b.where}</small>
+      <div class="pct">${fmt(p * 100, 1)}%</div>
+      <div class="barra"><span style="width:${Math.min(100, p * 100 * 3)}%"></span></div>
+      <small>${b.quest ? "Aparece quando alguém faz a quest" : "chance estimada de aparecer hoje"} · ~1 a cada ${fmt(cada, 0)} dias</small>
+      ${s ? `<small>Em ${world}: ${day} morte(s) ontem, ${week} nos últimos 7 dias</small>` : world ? `<small>Sem registro em ${world} na última semana.</small>` : ""}
+    </div>`;
+  }).join("")}</div>`;
+}
+
+/* ---------- abas ---------- */
+document.querySelectorAll(".aba").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll(".aba").forEach(b => b.classList.toggle("ativa", b === btn));
+  document.querySelectorAll(".conteudo").forEach(s => s.classList.toggle("ativo", s.id === "aba-" + btn.dataset.aba));
+  localStorage.setItem("rook.aba", btn.dataset.aba);
+}));
+
+/* ---------- eventos ---------- */
+function renderAll() {
+  renderPersonagem();
+  renderBichos();
+  renderRota();
+  renderMeta();
+  renderStamina();
+}
+document.addEventListener("input", (e) => {
+  if (e.target.closest("#listaHunts")) return;
+  if (e.target.id === "world") return;
+  saveInputs();
+  renderAll();
+});
+$("world").addEventListener("change", renderBosses);
+
+$("listaHunts").addEventListener("input", (e) => {
+  const card = e.target.closest(".hunt"); if (!card || card.dataset.i == null) return;
+  const h = hunts[+card.dataset.i];
+  if (e.target.classList.contains("h-count")) h.mobs[e.target.dataset.mob] = +e.target.value || 0;
+  if (e.target.classList.contains("h-travel")) h.travelMin = +e.target.value || 0;
+  saveHunts(); renderRota(); renderMeta();
+});
+$("listaHunts").addEventListener("change", (e) => {
+  const card = e.target.closest(".hunt"); if (!card || card.dataset.i == null) return;
+  const h = hunts[+card.dataset.i];
+  if (e.target.classList.contains("h-on")) h.on = e.target.checked;
+  else if (e.target.classList.contains("h-newmob") && e.target.value) h.mobs[e.target.value] = 1;
+  else return;
+  saveHunts(); renderHunts(); renderRota(); renderMeta();
+});
+$("listaHunts").addEventListener("click", (e) => {
+  if (e.target.id === "resetHunts") {
+    if (!confirm("Voltar as hunts para o padrão? Suas quantidades e hunts personalizadas serão apagadas.")) return;
+    localStorage.removeItem("rook.hunts.v1");
+    hunts = loadHunts();
+  } else if (e.target.classList.contains("del")) {
+    hunts.splice(+e.target.closest(".hunt").dataset.i, 1);
+  } else return;
+  saveHunts(); renderHunts(); renderRota(); renderMeta();
+});
+$("addCustom").addEventListener("click", () => {
+  const name = prompt("Nome da hunt:", "Minha hunt");
+  if (!name) return;
+  hunts.push({ id: "c" + Date.now(), name, where: "", travelMin: 1, mobs: {}, on: true, custom: true });
+  saveHunts(); renderHunts(); renderRota();
+});
+
+/* ---------- início ---------- */
+fillSelects();
+loadInputs();
+renderHunts();
+renderAll();
+const aba = localStorage.getItem("rook.aba");
+if (aba) document.querySelector(`.aba[data-aba="${aba}"]`)?.click();
+loadBoosted();
+loadWorlds();

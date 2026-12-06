@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rook Helper: calculadora de XP para Rookgaard</title>
+  <meta name="description" content="Calculadora de dano, XP por hora, rotas, stamina, boosted creature e chance do Apprentice Sheng para rookstayers.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="marca">
+      <span class="logo">⚔</span>
+      <div>
+        <h1>Rook Helper</h1>
+        <p>Calculadoras para rookstayers</p>
+      </div>
+    </div>
+    <div id="boostedBanner" class="boosted-banner">Carregando o boosted de hoje…</div>
+  </header>
+
+  <div class="layout">
+    <!-- PERSONAGEM -->
+    <aside class="painel" id="personagem">
+      <h2>Seu personagem</h2>
+      <label>Level <input type="number" id="level" min="1" max="500" value="20"></label>
+      <label>Arma
+        <select id="weapon"></select>
+      </label>
+      <label><span id="skillLabel">Skill</span> <input type="number" id="skill" min="10" max="150" value="50"></label>
+      <label id="modeWrap">Modo de luta
+        <select id="mode">
+          <option value="ofensivo">Ofensivo</option>
+          <option value="balanceado">Balanceado</option>
+          <option value="defensivo">Defensivo</option>
+        </select>
+      </label>
+      <label id="distWrap" hidden>Distância do alvo (quadrados)
+        <select id="dist">
+          <option value="1">1 (colado)</option>
+          <option value="2" selected>2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+        </select>
+      </label>
+
+      <h3>Bônus</h3>
+      <label>Stamina
+        <select id="stamina">
+          <option value="normal">Normal (14h–39h)</option>
+          <option value="verde">Verde: +50% (premium, 39h–42h)</option>
+          <option value="laranja">Laranja: −50% (abaixo de 14h)</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="xpBoost"> XP Boost da loja (+50%)</label>
+      <label>Boosted creature
+        <select id="boostedSel"></select>
+      </label>
+
+      <h3>Ajustes finos</h3>
+      <label>Segundos extras por kill <small>(andar, lootear, curar)</small>
+        <input type="number" id="overhead" min="0" max="120" value="6">
+      </label>
+      <label>Respawn médio (segundos)
+        <input type="number" id="respawn" min="10" max="900" value="60">
+      </label>
+
+      <div class="resumo" id="resumoPersonagem"></div>
+    </aside>
+
+    <main>
+      <nav class="abas" role="tablist">
+        <button class="aba ativa" data-aba="bichos">Bichos</button>
+        <button class="aba" data-aba="rotas">Rotas</button>
+        <button class="aba" data-aba="meta">Meta de level</button>
+        <button class="aba" data-aba="stamina">Stamina</button>
+        <button class="aba" data-aba="hoje">Hoje: boosted e bosses</button>
+        <button class="aba" data-aba="como">Como calculamos</button>
+      </nav>
+
+      <!-- BICHOS -->
+      <section class="conteudo ativo" id="aba-bichos">
+        <p class="dica">Ordenado pela XP por hora que <b>você</b> faz caçando só aquele bicho, sem esperar respawn.</p>
+        <label class="check inline"><input type="checkbox" id="showBosses"> Mostrar bosses</label>
+        <div class="tabela-wrap">
+          <table id="tabelaBichos">
+            <thead>
+              <tr>
+                <th>Bicho</th><th>HP</th><th>XP</th><th>Arm.</th>
+                <th>Dano/golpe</th><th>Golpes</th><th>Tempo/kill</th>
+                <th>Kills/h</th><th>XP/h</th><th>Perigo</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ROTAS -->
+      <section class="conteudo" id="aba-rotas">
+        <p class="dica">Marque as hunts da sua rota. As quantidades são <b>estimativas</b>: ajuste com o que você vê no jogo. Leva em conta o respawn e o tempo andando.</p>
+        <div id="resultadoRota" class="card destaque"></div>
+        <button id="addCustom" class="btn sec">+ Criar hunt personalizada</button>
+        <div id="listaHunts" class="hunts"></div>
+      </section>
+
+      <!-- META -->
+      <section class="conteudo" id="aba-meta">
+        <div class="grid2">
+          <div class="card">
+            <label>Level atual <input type="number" id="metaLevel" min="1" value="20"></label>
+            <label>% para o próximo level <input type="number" id="metaPct" min="0" max="99" value="0"></label>
+            <label>Level desejado <input type="number" id="metaAlvo" min="2" value="25"></label>
+            <label>XP por hora
+              <select id="metaFonte">
+                <option value="rota">Da rota marcada</option>
+                <option value="melhor">Do melhor bicho</option>
+                <option value="manual">Digitar</option>
+              </select>
+            </label>
+            <label id="metaManualWrap" hidden>XP/h manual <input type="number" id="metaManual" value="5000"></label>
+            <label>Horas de hunt por dia <input type="number" id="metaHorasDia" min="0.5" step="0.5" value="3"></label>
+          </div>
+          <div class="card destaque" id="resultadoMeta"></div>
+        </div>
+      </section>
+
+      <!-- STAMINA -->
+      <section class="conteudo" id="aba-stamina">
+        <div class="grid2">
+          <div class="card">
+            <label>Stamina atual (horas:minutos) <input type="text" id="stAtual" value="30:00" placeholder="ex: 30:00"></label>
+            <label>Quero chegar em <input type="text" id="stAlvo" value="42:00"></label>
+            <label>Vou deslogar às <input type="time" id="stHora"></label>
+          </div>
+          <div class="card destaque" id="resultadoStamina"></div>
+        </div>
+        <p class="dica">Regras: a stamina só começa a voltar depois de 10 min offline. Até 39h, volta 1 min a cada 3 min offline; de 39h a 42h (verde), 1 min a cada 6 min. Caçando, gasta 1 min por minuto.</p>
+      </section>
+
+      <!-- HOJE -->
+      <section class="conteudo" id="aba-hoje">
+        <div class="card" id="boostedCard">Carregando…</div>
+        <div class="card">
+          <h3>Chance de raid de bosses em Rookgaard</h3>
+          <label>Seu mundo <select id="world"><option>Carregando mundos…</option></select></label>
+          <div id="bossInfo"></div>
+          <p class="dica">A chance é uma estimativa: mistura a média de todos os mundos com o que aconteceu no seu mundo nos últimos 7 dias. Os dados vêm das kill statistics do tibia.com (via TibiaData), então um boss que apareceu e ninguém matou não entra na conta.</p>
+        </div>
+      </section>
+
+      <!-- COMO -->
+      <section class="conteudo" id="aba-como">
+        <div class="card texto">
+          <h3>Como calculamos</h3>
+          <p><b>Dano médio (attack value)</b>: fórmula da TibiaWiki. Corpo a corpo: <code>level/5 + arma × (skill + 4) / 28</code>; no ofensivo a arma conta 1,2×; no defensivo, 0,6×. Distância: <code>level/5 + 1,2 × ataque × (skill + 4) / 28</code>.</p>
+          <p><b>Dano por golpe no bicho</b>: supomos que cada golpe sorteia de 0 até 2× o dano médio (o mínimo e o máximo exatos não são públicos), e a armadura do bicho tira um valor entre <code>arm/2</code> e <code>arm − 1</code>.</p>
+          <p><b>Acerto na distância</b>: tabela da TibiaWiki por distância e tipo de arma (até 75% para spear/stone, até 90% para arco).</p>
+          <p><b>Tempo por kill</b>: um ataque a cada 2 segundos, mais os "segundos extras" que você configura.</p>
+          <p><b>Rotas</b>: somamos o tempo para matar tudo, mais o tempo andando. Se a volta for mais rápida que o respawn, nem todo bicho terá renascido, e o cálculo desconta isso.</p>
+          <p><b>Boosted creature</b>: 2× XP, 2× loot e respawn 2× mais rápido. <b>XP Boost</b> e <b>stamina verde</b> somam +50% cada. Stamina laranja corta pela metade. Confirme no jogo se o XP Boost e a stamina verde estão valendo em Rookgaard.</p>
+          <p><b>Dados</b>: TibiaWiki (lido em 06/12/2026) e TibiaData API. As quantidades de bichos por hunt são estimativas. Achou um número errado? Edite <code>js/data.js</code>.</p>
+          <p class="aviso">Ferramenta de fã, sem ligação com a CipSoft. Tibia é marca da CipSoft GmbH.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/calc.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
