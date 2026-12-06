@@ -135,9 +135,16 @@
       <section class="conteudo" id="aba-stamina">
         <div class="grid2">
           <div class="card">
-            <label>Stamina atual (horas:minutos) <input type="text" id="stAtual" value="30:00" placeholder="ex: 30:00"></label>
+            <label>Stamina na hora que deslogou (horas:minutos) <input type="text" id="stAtual" value="30:00" placeholder="ex: 30:00"></label>
             <label>Quero chegar em <input type="text" id="stAlvo" value="42:00"></label>
-            <label>Vou deslogar às <input type="time" id="stHora"></label>
+            <label>Deslogou (ou vai deslogar)
+              <select id="stDia">
+                <option value="0">Hoje</option>
+                <option value="1">Ontem</option>
+                <option value="2">Anteontem</option>
+              </select>
+            </label>
+            <label>Às <small>(em branco = agora)</small> <input type="time" id="stHora"></label>
           </div>
           <div class="card destaque" id="resultadoStamina"></div>
         </div>

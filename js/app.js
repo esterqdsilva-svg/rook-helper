@@ -26,7 +26,7 @@ let lastBest = null;          // melhor bicho (usado na Meta)
 
 /* ---------- salvar / carregar ---------- */
 const SAVE_IDS = ["level", "weapon", "skill", "mode", "dist", "premium", "stamina", "xpBoost", "doubleXp", "rapid", "boostedSel", "overhead", "respawn",
-  "showBosses", "metaLevel", "metaPct", "metaAlvo", "metaFonte", "metaManual", "metaHorasDia", "stAtual", "stAlvo"];
+  "showBosses", "metaLevel", "metaPct", "metaAlvo", "metaFonte", "metaManual", "metaHorasDia", "stAtual", "stAlvo", "stDia"];
 
 function saveInputs() {
   const s = {};
@@ -309,20 +309,40 @@ function renderStamina() {
     return;
   }
   const off = staminaOfflineMinutes(a, t);
-  let volta = "";
-  if ($("stHora").value && off > 0) {
+  const alvoTxt = t >= 42 * 60 ? "cheia (42:00)" : $("stAlvo").value;
+  // Quando deslogou: dia escolhido (hoje/ontem/anteontem) + horário; sem horário = agora.
+  const agora = new Date();
+  const saida = new Date(agora);
+  const diaSaida = +$("stDia").value || 0;
+  const nomesDia = ["hoje", "ontem", "anteontem"];
+  let saidaTxt = "agora";
+  if ($("stHora").value) {
     const [h, m] = $("stHora").value.split(":").map(Number);
-    const d = new Date(); d.setHours(h, m, 0, 0); d.setMinutes(d.getMinutes() + off);
-    volta = `<div class="kv"><span>Pode logar a partir de</span><b>${d.toLocaleString("pt-BR", { weekday: "short", hour: "2-digit", minute: "2-digit" })}</b></div>`;
+    saida.setDate(saida.getDate() - diaSaida);
+    saida.setHours(h, m, 0, 0);
+    saidaTxt = `${nomesDia[diaSaida]} às ${$("stHora").value}`;
   }
+  const volta = new Date(saida.getTime() + off * 60 * 1000);
+  const hora = volta.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const dias = Math.round((new Date(volta).setHours(0, 0, 0, 0) - new Date(agora).setHours(0, 0, 0, 0)) / 864e5);
+  const semana = volta.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" });
+  const diaTxt = { "-2": "anteontem", "-1": "ontem", "0": "hoje", "1": "amanhã" }[dias];
+  const quando = diaTxt ? `${diaTxt} (${semana})` : semana;
+  const falta = (volta - agora) / 60000;
   const ateLaranja = Math.max(0, a - 14 * 60);
   const verde = Math.max(0, a - 39 * 60);
-  $("resultadoStamina").innerHTML = `
-    <div class="sub">Para ir de ${$("stAtual").value} até ${$("stAlvo").value}</div>
-    <div class="big">${off ? fmtHoras(off / 60) : "Já está lá"}</div>
-    <div class="sub">offline</div>
+  const topo = !off ? null : falta <= 0 ? `
+    <div class="sub">Deslogou ${saidaTxt}: sua stamina ficou ${alvoTxt} às ${hora} de ${quando}</div>
+    <div class="big">Já pode logar!</div>
+    <div class="sub">eram ${fmtHoras(off / 60)} offline</div>` : `
+    <div class="sub">Deslogando ${saidaTxt}, sua stamina fica ${alvoTxt} às</div>
+    <div class="big">${hora}</div>
+    <div class="sub">${quando} · faltam ${fmtHoras(falta / 60)} (${fmtHoras(off / 60)} offline no total)</div>`;
+  const topoCheio = `
+    <div class="big">Já está ${alvoTxt}</div>
+    <div class="sub">Pode logar quando quiser.</div>`;
+  $("resultadoStamina").innerHTML = `${topo || topoCheio}
     <div style="margin-top:12px">
-      ${volta}
       <div class="kv"><span>Stamina verde restante (+50%)</span><b>${fmtHoras(verde / 60)}</b></div>
       <div class="kv"><span>Pode caçar até ficar laranja</span><b>${fmtHoras(ateLaranja / 60)}</b></div>
       <div class="kv"><span>Recuperar de 39h até 42h</span><b>18h 10min offline</b></div>
