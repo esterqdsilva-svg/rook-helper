@@ -26,7 +26,7 @@ let lastBest = null;          // melhor bicho (usado na Meta)
 
 /* ---------- salvar / carregar ---------- */
 const SAVE_IDS = ["level", "weapon", "skill", "mode", "dist", "atkOverride", "premium", "mount", "stamina", "xpBoost", "doubleXp", "rapid", "boostedSel", "overhead", "respawn",
-  "showBosses", "metaLevel", "metaPct", "metaAlvo", "metaFonte", "metaManual", "metaHorasDia", "stAtual", "stAlvo", "stDia"];
+  "showBosses", "metaLevel", "metaPct", "metaAlvo", "metaFonte", "metaManual", "metaHorasDia", "stAtualH", "stAtualM", "stAlvoH", "stAlvoM", "stHoraH", "stHoraM", "stDia"];
 
 function saveInputs() {
   const s = {};
@@ -309,25 +309,48 @@ function parseHM(s) {
   if (!m) return null;
   return Math.min(42 * 60, +m[1] * 60 + (+m[2] || 0));
 }
+/* Junta os dois quadradinhos (horas : minutos) em "HH:MM". Vazio se os dois estiverem vazios. */
+function hm(id) {
+  const h = $(id + "H").value.trim(), m = $(id + "M").value.trim();
+  if (!h && !m) return "";
+  return `${String(+h || 0).padStart(2, "0")}:${String(Math.min(59, +m || 0)).padStart(2, "0")}`;
+}
+/* Horas : minutos. Digitando "4027" nas horas, "40" fica nas horas e "27" vai para os minutos. */
+document.addEventListener("input", (e) => {
+  const el = e.target;
+  if (!el.closest || !el.closest(".hm")) return;
+  const dig = el.value.replace(/\D/g, "");
+  const ehHora = el.id.endsWith("H");
+  el.value = dig.slice(0, 2);
+  const max = +el.dataset.max;
+  if (el.value.length === 2 && +el.value > max) el.value = String(max);
+  if (ehHora && dig.length >= 2) {
+    const min = $(el.id.slice(0, -1) + "M");
+    if (dig.length > 2) min.value = dig.slice(2, 4);
+    min.focus();
+    min.setSelectionRange(dig.length > 2 ? min.value.length : 0, min.value.length);
+  }
+}, true);
+
 function renderStamina() {
-  const a = parseHM($("stAtual").value), t = parseHM($("stAlvo").value);
+  const a = parseHM(hm("stAtual")), t = parseHM(hm("stAlvo"));
   if (a == null || t == null) {
     $("resultadoStamina").innerHTML = `<p class="nao-mata">Use o formato horas:minutos, ex: 30:00</p>`;
     return;
   }
   const off = staminaOfflineMinutes(a, t);
-  const alvoTxt = t >= 42 * 60 ? "cheia (42:00)" : $("stAlvo").value;
+  const alvoTxt = t >= 42 * 60 ? "cheia (42:00)" : hm("stAlvo");
   // Quando deslogou: dia escolhido (hoje/ontem/anteontem) + horário; sem horário = agora.
   const agora = new Date();
   const saida = new Date(agora);
   const diaSaida = +$("stDia").value || 0;
   const nomesDia = ["hoje", "ontem", "anteontem"];
   let saidaTxt = "agora";
-  if ($("stHora").value) {
-    const [h, m] = $("stHora").value.split(":").map(Number);
+  if (hm("stHora")) {
+    const [h, m] = hm("stHora").split(":").map(Number);
     saida.setDate(saida.getDate() - diaSaida);
     saida.setHours(h, m, 0, 0);
-    saidaTxt = `${nomesDia[diaSaida]} às ${$("stHora").value}`;
+    saidaTxt = `${nomesDia[diaSaida]} às ${hm("stHora")}`;
   }
   const volta = new Date(saida.getTime() + off * 60 * 1000);
   const hora = volta.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });

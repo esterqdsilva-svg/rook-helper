@@ -142,8 +142,8 @@
       <section class="conteudo" id="aba-stamina">
         <div class="grid2">
           <div class="card">
-            <label>Stamina na hora que deslogou (horas:minutos) <input type="text" id="stAtual" value="30:00" placeholder="ex: 30:00"></label>
-            <label>Quero chegar em <input type="text" id="stAlvo" value="42:00"></label>
+            <label>Stamina na hora que deslogou <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stAtualH" value="30" data-max="42" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stAtualM" value="00" data-max="59" aria-label="minutos"></div></label>
+            <label>Quero chegar em <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stAlvoH" value="42" data-max="42" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stAlvoM" value="00" data-max="59" aria-label="minutos"></div></label>
             <label>Deslogou (ou vai deslogar)
               <select id="stDia">
                 <option value="0">Hoje</option>
@@ -151,7 +151,7 @@
                 <option value="2">Anteontem</option>
               </select>
             </label>
-            <label>Às <small>(em branco = agora)</small> <input type="time" id="stHora"></label>
+            <label>Hora que deslogou <small>(em branco = agora)</small> <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stHoraH" value="" data-max="23" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stHoraM" value="" data-max="59" aria-label="minutos"></div></label>
           </div>
           <div class="card destaque" id="resultadoStamina"></div>
         </div>
