@@ -59,6 +59,60 @@ function loadHunts() {
 }
 function saveHunts() { localStorage.setItem("rook.hunts.v1", JSON.stringify(hunts)); }
 
+/* ---------- proficiência (guardada por arma) ---------- */
+let profs = (() => { try { return JSON.parse(localStorage.getItem("rook.prof")) || {}; } catch (e) { return {}; } })();
+const weaponNow = () => WEAPONS.find(w => w.name === $("weapon").value) || WEAPONS[0];
+const profTree = (w) => PROFICIENCY[w.prof] || [];
+function profState(w) { return profs[w.name] || { nivel: 0, esc: {} }; }
+
+/* Soma os perks ativos (nível escolhido e opção escolhida em cada nível). */
+function profBonus(w) {
+  const st = profState(w), tree = profTree(w);
+  const tot = { atk: 0, skillPct: 0, hit: 0, range2: 0, nivel: st.nivel, ativos: [] };
+  tree.slice(0, st.nivel).forEach((opts, i) => {
+    const o = opts[Math.min(opts.length - 1, st.esc[i + 1] || 0)];
+    tot.ativos.push(o.txt);
+    for (const k of ["atk", "skillPct", "hit", "range2"]) tot[k] += o[k] || 0;
+  });
+  return tot;
+}
+
+/* Monta o select de nível e as escolhas da arma atual. */
+function renderProfUI() {
+  const w = weaponNow(), tree = profTree(w), st = profState(w);
+  $("profArma").textContent = `(${w.name}: ${tree.length} níveis)`;
+  $("profNivel").innerHTML = `<option value="0">Nenhuma</option>` +
+    tree.map((_, i) => `<option value="${i + 1}">Nível ${i + 1}</option>`).join("");
+  $("profNivel").value = String(Math.min(st.nivel, tree.length));
+  $("profEscolhas").innerHTML = tree.map((opts, i) => opts.length < 2 || i >= st.nivel ? "" :
+    `<label>Escolha do nível ${i + 1}
+      <select class="prof-esc" data-lv="${i + 1}">${opts.map((o, j) => `<option value="${j}">${o.txt}</option>`).join("")}</select>
+    </label>`).join("");
+  document.querySelectorAll(".prof-esc").forEach(s => { s.value = String(st.esc[s.dataset.lv] || 0); });
+  $("profLista").innerHTML = tree.map((opts, i) => {
+    const on = i < st.nivel;
+    const o = opts[Math.min(opts.length - 1, st.esc[i + 1] || 0)];
+    const txt = on ? o.txt : opts.map(x => x.txt).join(" ou ");
+    const conta = opts.some(x => x.atk || x.skillPct || x.hit || x.range2);
+    return `<li class="${on ? "on" : "off"}${conta ? "" : " sem"}">Nv ${i + 1}: ${txt}</li>`;
+  }).join("");
+  const b = profBonus(w);
+  $("notaProf").hidden = !(num($("atkOverride").value) > 0 && b.atk > 0);
+  $("notaProf").textContent = `O attack value do Cyclopedia já inclui os +${b.atk} de ataque da proficiência; o site não soma de novo.`;
+}
+function saveProf() {
+  const w = weaponNow();
+  const st = { nivel: +$("profNivel").value || 0, esc: { ...profState(w).esc } };
+  document.querySelectorAll(".prof-esc").forEach(s => { st.esc[s.dataset.lv] = +s.value; });
+  profs[w.name] = st;
+  localStorage.setItem("rook.prof", JSON.stringify(profs));
+}
+document.addEventListener("input", (e) => {
+  const t = e.target;
+  if (t.id === "profNivel" || t.classList.contains("prof-esc")) saveProf();
+  if (t.id === "profNivel" || t.classList.contains("prof-esc") || t.id === "weapon" || t.id === "atkOverride") renderProfUI();
+}, true);
+
 /* ---------- leitura do personagem ---------- */
 function getPlayer() {
   const weapon = WEAPONS.find(w => w.name === $("weapon").value) || WEAPONS[0];
@@ -70,6 +124,7 @@ function getPlayer() {
     dist: num($("dist").value),
     mount: $("mount").checked,
     atkOverride: num($("atkOverride").value) || 0,
+    prof: profBonus(weapon),
   };
 }
 function boostedName() {
@@ -124,7 +179,7 @@ function renderPersonagem() {
   const skillNames = { sword: "Sword fighting", club: "Club fighting", axe: "Axe fighting", distance: "Distance fighting" };
   $("skillLabel").textContent = skillNames[p.weapon.type];
   const av = attackValue(p);
-  const hit = isDist ? distanceHitChance(p.skill, p.dist, p.weapon.hands) : 1;
+  const hit = isDist ? Math.min(1, distanceHitChance(p.skill, p.dist, p.weapon.hands) + p.prof.hit / 100) : 1;
   const b = getBoosts();
   const rate = xpMultiplier("__nenhum__", b);
   $("notaPA").hidden = !(b.stamina === "verde" && !b.premium);
@@ -133,6 +188,7 @@ function renderPersonagem() {
   const eventos = [b.doubleXp && "Double XP", b.rapid && "Rapid Respawn"].filter(Boolean);
   $("resumoPersonagem").innerHTML = `
     <div><span>Dano médio (attack value)</span><b>${fmt(av)}</b></div>
+    ${p.prof.nivel ? `<div><span>Proficiência</span><b>nível ${p.prof.nivel}${p.prof.skillPct || p.prof.range2 ? ` (+${fmt(p.skill * p.prof.skillPct / 100 + (p.dist === 2 ? p.prof.range2 : 0), 1)} de dano)` : ""}</b></div>` : ""}
     ${isDist ? `<div><span>Chance de acerto</span><b>${fmt(hit * 100)}%</b></div>` : ""}
     <div><span>Vida</span><b>${fmt(playerHP(p.level))} HP</b></div>
     <div><span>Speed</span><b>${playerSpeed(p.level, p.mount)}${p.mount ? " (montado)" : ""}</b></div>
@@ -600,6 +656,7 @@ $("addCustom").addEventListener("click", () => {
 $("analyserTxt").value = localStorage.getItem("rook.analyser") || "";
 fillSelects();
 loadInputs();
+renderProfUI();
 renderHunts();
 renderAll();
 const aba = localStorage.getItem("rook.aba");

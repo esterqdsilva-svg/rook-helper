@@ -41,31 +41,69 @@ const ZERO_XP = ["Chicken", "Rabbit", "Cat", "Sheep", "Pig", "Deer", "Dog", "Wil
 /* Armas de Rookgaard. type: sword | club | axe | distance.
    hands: 1 ou 2 (afeta a chance de acerto da distância). */
 const WEAPONS = [
-  { name: "Knife",         type: "sword", atk: 5 },
-  { name: "Wooden Sword",  type: "sword", atk: 7 },
-  { name: "Dagger",        type: "sword", atk: 8 },
-  { name: "Combat Knife",  type: "sword", atk: 8 },
-  { name: "Rapier",        type: "sword", atk: 10 },
-  { name: "Short Sword",   type: "sword", atk: 11 },
-  { name: "Machete",       type: "sword", atk: 12 },
-  { name: "Sabre",         type: "sword", atk: 12 },
-  { name: "Sword",         type: "sword", atk: 14 },
-  { name: "Carlin Sword",  type: "sword", atk: 15 },
-  { name: "Katana",        type: "sword", atk: 16 },
-  { name: "Club",          type: "club",  atk: 7 },
-  { name: "Scythe",        type: "club",  atk: 8 },
-  { name: "Studded Club",  type: "club",  atk: 9 },
-  { name: "Bone Club",     type: "club",  atk: 12 },
-  { name: "Mace",          type: "club",  atk: 16 },
-  { name: "Sickle",        type: "axe",   atk: 5 },
-  { name: "Hand Axe",      type: "axe",   atk: 10 },
-  { name: "Axe",           type: "axe",   atk: 12 },
-  { name: "Hatchet",       type: "axe",   atk: 15 },
-  { name: "Small Stone",   type: "distance", atk: 5,  hands: 1 },
-  { name: "Spear",         type: "distance", atk: 25, hands: 1 },
-  { name: "Bow + Arrow",   type: "distance", atk: 25, hands: 2 },
-  { name: "Bow + Poison Arrow", type: "distance", atk: 23, hands: 2 },
+  { name: "Knife",         type: "sword", atk: 5, prof: "melee" },
+  { name: "Wooden Sword",  type: "sword", atk: 7, prof: "melee" },
+  { name: "Dagger",        type: "sword", atk: 8, prof: "melee" },
+  { name: "Combat Knife",  type: "sword", atk: 8, prof: "melee" },
+  { name: "Rapier",        type: "sword", atk: 10, prof: "melee" },
+  { name: "Short Sword",   type: "sword", atk: 11, prof: "melee" },
+  { name: "Machete",       type: "sword", atk: 12, prof: "machete" },
+  { name: "Sabre",         type: "sword", atk: 12, prof: "melee" },
+  { name: "Sword",         type: "sword", atk: 14, prof: "melee" },
+  { name: "Carlin Sword",  type: "sword", atk: 15, prof: "melee" },
+  { name: "Katana",        type: "sword", atk: 16, prof: "melee" },
+  { name: "Club",          type: "club",  atk: 7, prof: "melee" },
+  { name: "Scythe",        type: "club",  atk: 8, prof: "melee" },
+  { name: "Studded Club",  type: "club",  atk: 9, prof: "melee" },
+  { name: "Bone Club",     type: "club",  atk: 12, prof: "melee" },
+  { name: "Mace",          type: "club",  atk: 16, prof: "melee" },
+  { name: "Sickle",        type: "axe",   atk: 5, prof: "melee" },
+  { name: "Hand Axe",      type: "axe",   atk: 10, prof: "melee" },
+  { name: "Axe",           type: "axe",   atk: 12, prof: "melee" },
+  { name: "Hatchet",       type: "axe",   atk: 15, prof: "melee" },
+  { name: "Small Stone",   type: "distance", atk: 5,  hands: 1, prof: "stone" },
+  { name: "Spear",         type: "distance", atk: 25, hands: 1, prof: "spear" },
+  { name: "Bow + Arrow",   type: "distance", atk: 25, hands: 2, prof: "bow" },
+  { name: "Bow + Poison Arrow", type: "distance", atk: 23, hands: 2, prof: "bow" },
 ];
+
+/* Weapon Proficiency (TibiaWiki, lido em 06/12/2026).
+   Cada nível é uma lista de opções; quando há mais de uma, a pessoa escolhe uma.
+   atk: + ataque da arma | skillPct: % da skill como dano extra nos auto-ataques
+   hit: + pontos de % na chance de acerto | range2: + dano quando o alvo está a 2 quadrados.
+   Opções sem esses campos (crítico, defesa, HP/mana por kill) aparecem, mas não mudam a conta. */
+const PROFICIENCY = {
+  melee: [
+    [{ txt: "+1 de defesa" }],
+    [{ txt: "+4% da skill como dano extra", skillPct: 4 }],
+    [{ txt: "+1% de chance de crítico" }, { txt: "+5 de vida por kill" }],
+  ],
+  machete: [
+    [{ txt: "+1 de defesa" }],
+    [{ txt: "+4% da skill como dano extra", skillPct: 4 }],
+    [{ txt: "+2% de chance de crítico" }, { txt: "+5 de mana por kill" }],
+    [{ txt: "+1% de dano contra plantas" }],
+  ],
+  spear: [
+    [{ txt: "+1 de ataque", atk: 1 }],
+    [{ txt: "+1 de ataque", atk: 1 }],
+    [{ txt: "+1 de ataque", atk: 1 }],
+    [{ txt: "+1 de ataque", atk: 1 }],
+    [{ txt: "+2 de ataque", atk: 2 }],
+  ],
+  stone: [
+    [{ txt: "+1 de ataque", atk: 1 }],
+    [{ txt: "+1 de ataque", atk: 1 }],
+    [{ txt: "+1 de alcance" }],
+    [{ txt: "+3 de ataque", atk: 3 }],
+    [{ txt: "+200% de dano no crítico" }],
+  ],
+  bow: [
+    [{ txt: "+3 de dano a 2 quadrados", range2: 3 }],
+    [{ txt: "+4% da skill como dano extra", skillPct: 4 }, { txt: "+1% de chance de acerto", hit: 1 }],
+    [{ txt: "+1% de chance de crítico" }, { txt: "+5 de vida por kill" }],
+  ],
+};
 
 /* Hunts de Rookgaard.
    ATENÇÃO: as QUANTIDADES são ESTIMATIVAS iniciais. Corrija com o que vocês veem no jogo!

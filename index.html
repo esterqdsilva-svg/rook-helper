@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rook Helper: calculadora de XP para Rookgaard</title>
   <meta name="description" content="Calculadora de dano, XP por hora, rotas, stamina, boosted creature e chance do Apprentice Sheng para rookstayers.">
-  <link rel="stylesheet" href="css/style.css?v=10">
+  <link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
   <header class="topo">
@@ -46,6 +46,14 @@
       <label>Attack value do Cyclopedia <small>(opcional, mais preciso)</small>
         <input type="text" inputmode="decimal" autocomplete="off" id="atkOverride" placeholder="em branco = calcular pela fórmula">
       </label>
+
+      <h3>Proficiência da arma</h3>
+      <label>Nível de proficiência <small id="profArma"></small>
+        <select id="profNivel"></select>
+      </label>
+      <div id="profEscolhas"></div>
+      <ul class="prof-lista" id="profLista"></ul>
+      <p class="nota" id="notaProf" hidden></p>
 
       <h3>Bônus</h3>
       <label class="check"><input type="checkbox" id="premium"> Premium Account (PA)</label>
@@ -189,6 +197,7 @@
           <h3>Como calculamos</h3>
           <p><b>Dano médio (attack value)</b>: fórmula da TibiaWiki. Corpo a corpo: <code>level/5 + arma × (skill + 4) / 28</code>; no ofensivo a arma conta 1,2×; no defensivo, 0,6×. Distância: <code>level/5 + 1,2 × ataque × (skill + 4) / 28</code>.</p>
           <p><b>Dano por golpe no bicho</b>: supomos que cada golpe sorteia de 0 até 2× o dano médio (o mínimo e o máximo exatos não são públicos), e a armadura do bicho tira um valor entre <code>arm/2</code> e <code>arm − 1</code>.</p>
+          <p><b>Proficiência da arma</b>: perks da TibiaWiki. "+ ataque" (spear, small stone) soma no ataque da arma antes da fórmula. "% da skill como dano extra" soma <code>skill × 4%</code> em cada golpe; o "+3 de dano a 2 quadrados" do arco só conta com o alvo a 2 quadrados; "+1% de acerto" soma na chance de acerto. Crítico, defesa e vida/mana por kill não entram na conta. Se você preencher o attack value do Cyclopedia, ele já inclui os perks de ataque.</p>
           <p><b>Acerto na distância</b>: tabela da TibiaWiki por distância e tipo de arma (até 75% para spear/stone, até 90% para arco).</p>
           <p><b>Tempo por kill</b>: um ataque a cada 2 segundos, mais os "segundos extras" que você configura.</p>
           <p><b>Rotas</b>: somamos o tempo para matar tudo, mais o tempo andando. Se a volta for mais rápida que o respawn, nem todo bicho terá renascido, e o cálculo desconta isso.</p>
@@ -203,8 +212,8 @@
     </main>
   </div>
 
-  <script src="js/data.js?v=10"></script>
-  <script src="js/calc.js?v=10"></script>
-  <script src="js/app.js?v=10"></script>
+  <script src="js/data.js?v=11"></script>
+  <script src="js/calc.js?v=11"></script>
+  <script src="js/app.js?v=11"></script>
 </body>
 </html>

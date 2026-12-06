@@ -32,12 +32,12 @@ function expForLevel(L) {
 }
 
 /* "Attack value" = dano MÉDIO por golpe contra um alvo sem armadura. */
-function attackValue({ level, skill, weapon, mode, atkOverride }) {
+function attackValue({ level, skill, weapon, mode, atkOverride, prof }) {
   // Se a pessoa informou o attack value do Cyclopedia (Combat Stats), ele já inclui tudo
   // (proficiency, equipamentos etc.) e é mais preciso que a fórmula.
   if (atkOverride > 0) return atkOverride;
   const B = baseDamage(level);
-  const W = weapon.atk;
+  const W = weapon.atk + ((prof && prof.atk) || 0); // perks de +ataque da proficiência
   if (weapon.type === "distance") {
     return Math.floor((1.2 * W * (skill + 4)) / 28) + B;
   }
@@ -78,9 +78,11 @@ function expectedDamageVs(avgAttack, creature) {
 
 /* Tudo que a calculadora precisa para uma criatura. */
 function fightStats(player, creature) {
-  const avg = attackValue(player);
+  const pr = player.prof || {};
+  // Perks da proficiência que somam por cima do attack value.
+  const avg = attackValue(player) + player.skill * (pr.skillPct || 0) / 100 + ((player.dist || 2) === 2 ? (pr.range2 || 0) : 0);
   const hit = player.weapon.type === "distance"
-    ? distanceHitChance(player.skill, player.dist || 2, player.weapon.hands || 1)
+    ? Math.min(1, distanceHitChance(player.skill, player.dist || 2, player.weapon.hands || 1) + (pr.hit || 0) / 100)
     : 1;
   const perHit = expectedDamageVs(avg, creature);
   const perAttack = perHit * hit;
