@@ -35,6 +35,9 @@ const CREATURES = [
   { name: "Kraknaknork",       hp: 80, exp: 300, armor: 4, mitig: 0, maxDmg: 25,  boss: true,  armorEstimada: true },
 ];
 
+/* Bichos de Rookgaard que não dão XP (aparecem no Hunt Analyser, mas não contam). */
+const ZERO_XP = ["Chicken", "Rabbit", "Cat", "Sheep", "Pig", "Deer", "Dog", "Wild Dog", "Silver Rabbit", "Seagull", "Cockroach"];
+
 /* Armas de Rookgaard. type: sword | club | axe | distance.
    hands: 1 ou 2 (afeta a chance de acerto da distância). */
 const WEAPONS = [
