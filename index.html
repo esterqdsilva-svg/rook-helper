@@ -43,6 +43,9 @@
           <option value="4">4</option>
         </select>
       </label>
+      <label>Attack value do Cyclopedia <small>(opcional, mais preciso)</small>
+        <input type="text" inputmode="decimal" autocomplete="off" id="atkOverride" placeholder="em branco = calcular pela fórmula">
+      </label>
 
       <h3>Bônus</h3>
       <label class="check"><input type="checkbox" id="premium"> Premium Account (PA)</label>
@@ -67,7 +70,7 @@
       <label class="check"><input type="checkbox" id="rapid"> Rapid Respawn (5× mais rápido)</label>
 
       <h3>Ajustes finos</h3>
-      <label>Segundos extras por kill <small>(andar, lootear, curar)</small>
+      <label>Segundos extras por kill <small>(andar, lootear, curar; com arco/spear quase 0, porque atira andando)</small>
         <input type="text" inputmode="decimal" autocomplete="off" id="overhead" min="0" max="120" value="6">
       </label>
       <label>Respawn médio (segundos)
@@ -84,6 +87,7 @@
         <button class="aba" data-aba="meta">Meta de level</button>
         <button class="aba" data-aba="stamina">Stamina</button>
         <button class="aba" data-aba="hoje">Hoje: boosted e bosses</button>
+        <button class="aba" data-aba="analyser">Minha hunt</button>
         <button class="aba" data-aba="como">Como calculamos</button>
       </nav>
 
@@ -162,6 +166,19 @@
           <label>Seu mundo <select id="world"><option>Carregando mundos…</option></select></label>
           <div id="bossInfo"></div>
           <p class="dica">A chance é uma estimativa: mistura a média de todos os mundos com o que aconteceu no seu mundo nos últimos 7 dias. Os dados vêm das kill statistics do tibia.com (via TibiaData), então um boss que apareceu e ninguém matou não entra na conta.</p>
+        </div>
+      </section>
+
+      <!-- MINHA HUNT -->
+      <section class="conteudo" id="aba-analyser">
+        <p class="dica">No Tibia, abra o <b>Hunt Analyser</b>, clique em copiar e cole aqui. O site compara a sua hunt real com a estimativa e pode se ajustar a ela.</p>
+        <div class="grid2">
+          <div class="card">
+            <label>Dados do Hunt Analyser
+              <textarea id="analyserTxt" rows="14" placeholder="Session data: From ...&#10;Session: 02:12h&#10;Raw XP Gain: 43,465&#10;XP Gain: 80,212&#10;...&#10;Killed Monsters:&#10;  559x minotaur"></textarea>
+            </label>
+          </div>
+          <div class="card destaque" id="resultadoAnalyser"><p class="sub">Cole os dados ao lado.</p></div>
         </div>
       </section>
 

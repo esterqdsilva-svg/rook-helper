@@ -32,7 +32,10 @@ function expForLevel(L) {
 }
 
 /* "Attack value" = dano MÉDIO por golpe contra um alvo sem armadura. */
-function attackValue({ level, skill, weapon, mode }) {
+function attackValue({ level, skill, weapon, mode, atkOverride }) {
+  // Se a pessoa informou o attack value do Cyclopedia (Combat Stats), ele já inclui tudo
+  // (proficiency, equipamentos etc.) e é mais preciso que a fórmula.
+  if (atkOverride > 0) return atkOverride;
   const B = baseDamage(level);
   const W = weapon.atk;
   if (weapon.type === "distance") {

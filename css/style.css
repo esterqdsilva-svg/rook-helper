@@ -73,6 +73,13 @@ input, select {
   border: 1px solid var(--borda); border-radius: 7px;
   padding: 7px 9px; font: inherit;
 }
+textarea {
+  display: block; width: 100%; margin-top: 4px; resize: vertical;
+  background: var(--bg); color: var(--texto);
+  border: 1px solid var(--borda); border-radius: 7px;
+  padding: 8px 9px; font: .85rem/1.4 ui-monospace, Consolas, monospace;
+}
+textarea:focus { outline: 2px solid var(--ouro); border-color: transparent; }
 input[type=checkbox] { width: auto; margin: 0; accent-color: var(--ouro); }
 input:focus, select:focus { outline: 2px solid var(--ouro); outline-offset: 0; border-color: transparent; }
 

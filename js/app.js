@@ -25,7 +25,7 @@ let lastRoute = null;         // resultado da rota atual (usado na Meta)
 let lastBest = null;          // melhor bicho (usado na Meta)
 
 /* ---------- salvar / carregar ---------- */
-const SAVE_IDS = ["level", "weapon", "skill", "mode", "dist", "premium", "mount", "stamina", "xpBoost", "doubleXp", "rapid", "boostedSel", "overhead", "respawn",
+const SAVE_IDS = ["level", "weapon", "skill", "mode", "dist", "atkOverride", "premium", "mount", "stamina", "xpBoost", "doubleXp", "rapid", "boostedSel", "overhead", "respawn",
   "showBosses", "metaLevel", "metaPct", "metaAlvo", "metaFonte", "metaManual", "metaHorasDia", "stAtual", "stAlvo", "stDia"];
 
 function saveInputs() {
@@ -68,6 +68,7 @@ function getPlayer() {
     mode: $("mode").value,
     dist: num($("dist").value),
     mount: $("mount").checked,
+    atkOverride: num($("atkOverride").value) || 0,
   };
 }
 function boostedName() {
@@ -439,6 +440,79 @@ document.querySelectorAll(".aba").forEach(btn => btn.addEventListener("click", (
   localStorage.setItem("rook.aba", btn.dataset.aba);
 }));
 
+/* ---------- aba minha hunt (Hunt Analyser) ---------- */
+function parseAnalyser(txt) {
+  const n = (s) => parseInt(String(s).replace(/[.,\s]/g, ""), 10) || 0;
+  const pick = (re) => { const m = txt.match(re); return m ? m[1] : null; };
+  const sess = txt.match(/Session:\s*(\d+):(\d+)h/i);
+  const kills = [];
+  const bloco = txt.split(/Killed Monsters:/i)[1] || "";
+  for (const linha of bloco.split(/\r?\n/)) {
+    if (/Looted Items:/i.test(linha)) break;
+    const m = linha.match(/^\s*([\d.,]+)x\s+(.+?)\s*$/);
+    if (m) kills.push({ count: n(m[1]), nome: m[2] });
+  }
+  return {
+    segundos: sess ? (+sess[1] * 60 + +sess[2]) * 60 : 0,
+    raw: n(pick(/Raw XP Gain:\s*([\d.,]+)/i)),
+    xp: n(pick(/(?:^|\n)\s*XP Gain:\s*([\d.,]+)/i)),
+    balance: pick(/Balance:\s*(-?[\d.,]+)/i),
+    kills,
+  };
+}
+function renderAnalyser() {
+  const txt = $("analyserTxt").value;
+  localStorage.setItem("rook.analyser", txt);
+  const out = $("resultadoAnalyser");
+  if (!txt.trim()) { out.innerHTML = `<p class="sub">Cole os dados ao lado.</p>`; return; }
+  const a = parseAnalyser(txt);
+  if (!a.segundos || !a.kills.length) {
+    out.innerHTML = `<p class="nao-mata">Não reconheci os dados. Cole o texto inteiro do Hunt Analyser (precisa ter "Session:" e "Killed Monsters:").</p>`;
+    return;
+  }
+  const p = getPlayer();
+  const horas = a.segundos / 3600;
+  const rows = a.kills.map(k => {
+    const c = CREATURES.find(x => x.name.toLowerCase() === k.nome.toLowerCase());
+    return { ...k, c, f: c ? fightStats(p, c) : null };
+  });
+  const conhecidos = rows.filter(r => r.c && isFinite(r.f.killSeconds));
+  const total = rows.reduce((s, r) => s + r.count, 0);
+  const totalConh = conhecidos.reduce((s, r) => s + r.count, 0);
+  const lutando = conhecidos.reduce((s, r) => s + r.count * r.f.killSeconds, 0);
+  const rawCalc = conhecidos.reduce((s, r) => s + r.count * r.c.exp, 0);
+  const extra = totalConh ? (a.segundos - lutando) / totalConh : 0;
+  const kphSite = totalConh ? 3600 / (lutando / totalConh + overhead()) : 0;
+  const taxa = a.raw ? a.xp / a.raw : 0;
+  const desconhecidos = rows.filter(r => !r.c).map(r => r.nome);
+  out.innerHTML = `
+    <div class="sub">Sessão de ${fmtHoras(horas)}</div>
+    <div class="big">${fmt(a.xp / horas)} XP/h</div>
+    <div class="sub">${fmt(a.raw / horas)} XP/h bruta · ${fmt(total / horas)} kills/h${a.balance ? ` · balance ${a.balance}` : ""}</div>
+    <div class="comparativo">
+      <div><small>Kills/h reais</small><b>${fmt(total / horas)}</b></div>
+      <div><small>Kills/h que o site estima</small><b>${fmt(kphSite)}</b></div>
+      <div><small>Sua taxa de XP média</small><b>${fmt(taxa * 100)}%</b></div>
+    </div>
+    <div class="tabela-wrap"><table>
+      <thead><tr><th>Bicho</th><th>Kills</th><th>Kills/h</th><th>Tempo/kill (site)</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td>${r.c ? r.c.name : r.nome + ' <span class="tag est">fora de Rook</span>'}</td>
+        <td>${fmt(r.count)}</td><td>${fmt(r.count / horas)}</td>
+        <td>${r.f && isFinite(r.f.killSeconds) ? fmt(r.f.killSeconds, 1) + " s" : "—"}</td></tr>`).join("")}</tbody>
+    </table></div>
+    ${Math.abs(rawCalc - a.raw) > a.raw * 0.02 && !desconhecidos.length ? `<p class="sub">A XP bruta pelos dados do site seria ${fmt(rawCalc)}, diferente dos ${fmt(a.raw)} do analyser.</p>` : ""}
+    <p>${extra >= 0
+      ? `Na sua hunt sobraram <b>${fmt(extra, 1)} s por kill</b> além do tempo atirando/batendo (andar, esperar respawn, curar). O site está usando ${fmt(overhead(), 1)} s.`
+      : `Você matou <b>mais rápido</b> do que o site calcula (${fmt(-extra, 1)} s a menos por kill). Pode ser crítico, proficiency ou bichos já machucados por outra pessoa.`}</p>
+    <button class="btn" id="calibrar">Ajustar o site para a minha hunt</button>
+    <p class="sub">Isso muda os "segundos extras por kill" no painel ao lado para ${fmt(Math.max(0, extra), 1)}. Confira se level, skill, arma e attack value estão iguais aos da hunt.</p>`;
+  $("calibrar").onclick = () => {
+    $("overhead").value = String(Math.round(Math.max(0, extra) * 10) / 10).replace(".", ",");
+    saveInputs(); renderAll();
+  };
+}
+$("analyserTxt").addEventListener("input", (e) => { e.stopPropagation(); renderAnalyser(); });
+
 /* ---------- eventos ---------- */
 function renderAll() {
   renderPersonagem();
@@ -446,6 +520,7 @@ function renderAll() {
   renderRota();
   renderMeta();
   renderStamina();
+  renderAnalyser();
 }
 document.addEventListener("input", (e) => {
   if (e.target.closest("#listaHunts")) return;
@@ -488,6 +563,7 @@ $("addCustom").addEventListener("click", () => {
 });
 
 /* ---------- início ---------- */
+$("analyserTxt").value = localStorage.getItem("rook.analyser") || "";
 fillSelects();
 loadInputs();
 renderHunts();
