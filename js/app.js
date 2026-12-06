@@ -11,7 +11,7 @@ let lastRoute = null;         // resultado da rota atual (usado na Meta)
 let lastBest = null;          // melhor bicho (usado na Meta)
 
 /* ---------- salvar / carregar ---------- */
-const SAVE_IDS = ["level", "weapon", "skill", "mode", "dist", "stamina", "xpBoost", "boostedSel", "overhead", "respawn",
+const SAVE_IDS = ["level", "weapon", "skill", "mode", "dist", "premium", "stamina", "xpBoost", "doubleXp", "rapid", "boostedSel", "overhead", "respawn",
   "showBosses", "metaLevel", "metaPct", "metaAlvo", "metaFonte", "metaManual", "metaHorasDia", "stAtual", "stAlvo"];
 
 function saveInputs() {
@@ -64,7 +64,10 @@ function boostedName() {
 function getBoosts(over = {}) {
   return {
     boostedName: boostedName(),
+    premium: $("premium").checked,
     xpBoost: $("xpBoost").checked,
+    doubleXp: $("doubleXp").checked,
+    rapid: $("rapid").checked,
     stamina: $("stamina").value,
     ...over,
   };
@@ -107,12 +110,15 @@ function renderPersonagem() {
   const hit = isDist ? distanceHitChance(p.skill, p.dist, p.weapon.hands) : 1;
   const b = getBoosts();
   const rate = xpMultiplier("__nenhum__", b);
+  $("notaPA").hidden = !(b.stamina === "verde" && !b.premium);
+  const eventos = [b.doubleXp && "Double XP", b.rapid && "Rapid Respawn"].filter(Boolean);
   $("resumoPersonagem").innerHTML = `
     <div><span>Dano médio (attack value)</span><b>${fmt(av)}</b></div>
     ${isDist ? `<div><span>Chance de acerto</span><b>${fmt(hit * 100)}%</b></div>` : ""}
     <div><span>Vida</span><b>${fmt(playerHP(p.level))} HP</b></div>
     <div><span>Taxa de XP</span><b>${fmt(rate * 100)}%</b></div>
-    ${b.boostedName ? `<div><span>Boosted</span><b>${b.boostedName} (2×)</b></div>` : ""}`;
+    ${b.boostedName ? `<div><span>Boosted</span><b>${b.boostedName} (2×)</b></div>` : ""}
+    ${eventos.length ? `<div><span>Evento</span><b>${eventos.join(" + ")}</b></div>` : ""}`;
 }
 
 /* ---------- aba bichos ---------- */
@@ -204,17 +210,18 @@ function renderRota() {
     return;
   }
   const sc = (over) => routeResult(getBoosts(over)).r.xph;
+  const pa = { premium: true, stamina: "verde", xpBoost: false, doubleXp: false };
   const scenarios = [
-    ["Sem bônus", sc({ xpBoost: false, stamina: "normal", boostedName: null })],
-    ["Com seus bônus", r.xph],
-    ["+ XP Boost", sc({ xpBoost: true })],
-    ["+ XP Boost + stamina verde", sc({ xpBoost: true, stamina: "verde" })],
+    ["Free, sem bônus nem evento", sc({ premium: false, xpBoost: false, doubleXp: false, rapid: false, stamina: "normal", boostedName: null })],
+    ["PA (stamina verde)", sc(pa)],
+    ["PA + XP Boost", sc({ ...pa, xpBoost: true })],
+    ["PA + XP Boost + Double XP", sc({ ...pa, xpBoost: true, doubleXp: true })],
   ];
   const boostedInRoute = b.boostedName && mobs[b.boostedName];
   $("resultadoRota").innerHTML = `
     <div class="sub">Rota: ${sel.map(h => h.name).join(" + ")}</div>
     <div class="big">${fmt(r.xph)} XP/h</div>
-    <div class="sub">${fmt(r.kph)} kills por hora · uma volta leva ${fmt(r.loopSeconds / 60, 1)} min</div>
+    <div class="sub">com o que você marcou · ${fmt(r.kph)} kills por hora · uma volta leva ${fmt(r.loopSeconds / 60, 1)} min</div>
     ${boostedInRoute ? `<p><span class="tag boost">BOOSTED</span> ${b.boostedName} está na sua rota: 2× XP e respawn 2× mais rápido.</p>` : ""}
     <div class="comparativo">${scenarios.map(([t, v]) => `<div><small>${t}</small><b>${fmt(v)}</b></div>`).join("")}</div>
     <div class="tabela-wrap"><table>
@@ -245,7 +252,18 @@ function renderMeta() {
     $("resultadoMeta").innerHTML = `<p class="sub">Monte uma rota na aba Rotas (ou escolha outra fonte de XP/h).</p>`;
     return;
   }
-  const horas = falta / xph;
+  // A stamina verde (PA) dura só 3h: depois disso a XP/h cai para a taxa normal.
+  let horas = falta / xph, notaVerde = "";
+  const b = getBoosts();
+  if (b.premium && b.stamina === "verde" && f !== "manual") {
+    const nb = getBoosts({ stamina: "normal" });
+    const xphNormal = f === "rota"
+      ? routeResult(nb).r.xph
+      : xpPerHourSingle(getPlayer(), lastBest.c, nb, overhead()).xph;
+    const verde = Math.min(3, falta / xph);
+    horas = verde + Math.max(0, falta - verde * xph) / (xphNormal || Infinity);
+    notaVerde = `<p class="sub">Contando 3h de stamina verde (${fmt(xph)} XP/h) e o resto a ${fmt(xphNormal)} XP/h.</p>`;
+  }
   $("resultadoMeta").innerHTML = `
     <div class="sub">Do level ${L} (${fmt(pct * 100)}%) até o level ${T}</div>
     <div class="big">${fmtHoras(horas)}</div>
@@ -255,7 +273,7 @@ function renderMeta() {
       <div class="kv"><span>XP/h usada (${fonte})</span><b>${fmt(xph)}</b></div>
       <div class="kv"><span>Stamina gasta</span><b>${fmtHoras(horas)}</b></div>
       <div class="kv"><span>Próximo level (${L + 1}) em</span><b>${fmtHoras((expForLevel(L + 1) - atual) / xph)}</b></div>
-    </div>`;
+    </div>${notaVerde}`;
 }
 function fmtHoras(h) {
   if (!isFinite(h)) return "—";

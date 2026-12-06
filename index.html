@@ -45,17 +45,23 @@
       </label>
 
       <h3>Bônus</h3>
+      <label class="check"><input type="checkbox" id="premium"> Premium Account (PA)</label>
       <label>Stamina
         <select id="stamina">
-          <option value="normal">Normal (14h–39h)</option>
-          <option value="verde">Verde: +50% (premium, 39h–42h)</option>
-          <option value="laranja">Laranja: −50% (abaixo de 14h)</option>
+          <option value="verde">Verde (42h–39h): +50% se for PA</option>
+          <option value="normal" selected>Normal (39h–14h)</option>
+          <option value="laranja">Laranja (abaixo de 14h): −50%</option>
         </select>
       </label>
+      <p class="nota" id="notaPA" hidden>A stamina verde só dá +50% para quem é PA.</p>
       <label class="check"><input type="checkbox" id="xpBoost"> XP Boost da loja (+50%)</label>
       <label>Boosted creature
         <select id="boostedSel"></select>
       </label>
+
+      <h3>Evento no Tibia</h3>
+      <label class="check"><input type="checkbox" id="doubleXp"> Double XP (+100%)</label>
+      <label class="check"><input type="checkbox" id="rapid"> Rapid Respawn (5× mais rápido)</label>
 
       <h3>Ajustes finos</h3>
       <label>Segundos extras por kill <small>(andar, lootear, curar)</small>
@@ -158,7 +164,9 @@
           <p><b>Acerto na distância</b>: tabela da TibiaWiki por distância e tipo de arma (até 75% para spear/stone, até 90% para arco).</p>
           <p><b>Tempo por kill</b>: um ataque a cada 2 segundos, mais os "segundos extras" que você configura.</p>
           <p><b>Rotas</b>: somamos o tempo para matar tudo, mais o tempo andando. Se a volta for mais rápida que o respawn, nem todo bicho terá renascido, e o cálculo desconta isso.</p>
-          <p><b>Boosted creature</b>: 2× XP, 2× loot e respawn 2× mais rápido. <b>XP Boost</b> e <b>stamina verde</b> somam +50% cada. Stamina laranja corta pela metade. Confirme no jogo se o XP Boost e a stamina verde estão valendo em Rookgaard.</p>
+          <p><b>Taxa de XP</b> (como explica a TibiaWiki): <code>(100% + 100% Double XP + 50% XP Boost) × 1,5 stamina verde</code>. A stamina verde (42h até 39h) só vale para <b>PA</b> e multiplica todo o resto. Exemplo: PA na stamina verde + XP Boost + Double XP = <b>375%</b>. Stamina laranja corta pela metade.</p>
+          <p><b>Boosted creature</b>: 2× XP, 2× loot e respawn 2× mais rápido. <b>Rapid Respawn</b>: 5× mais rápido; junto com o boosted, 7×.</p>
+          <p>Confirme no jogo se o XP Boost está valendo em Rookgaard.</p>
           <p><b>Dados</b>: TibiaWiki (lido em 06/12/2026) e TibiaData API. As quantidades de bichos por hunt são estimativas. Achou um número errado? Edite <code>js/data.js</code>.</p>
           <p class="aviso">Ferramenta de fã, sem ligação com a CipSoft. Tibia é marca da CipSoft GmbH.</p>
         </div>

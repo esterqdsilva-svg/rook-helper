@@ -77,14 +77,24 @@ function fightStats(player, creature) {
 
 /* Multiplicador de XP para uma criatura. */
 function xpMultiplier(creatureName, boosts) {
-  // Taxa de XP (como no Skills Window): 100% + XP Boost da loja + stamina verde.
+  // Taxa de XP (TibiaWiki, Double Experience Events):
+  // (100% base + 100% evento Double XP + 50% XP Boost) × 1,5 da stamina verde (só PA).
   let rate = 1;
+  if (boosts.doubleXp) rate += 1;
   if (boosts.xpBoost) rate += 0.5;
-  if (boosts.stamina === "verde") rate += 0.5;
+  if (boosts.stamina === "verde" && boosts.premium) rate *= 1.5;
   if (boosts.stamina === "laranja") rate *= 0.5;
   // A criatura boostada dá o dobro da experiência base.
   const boosted = boosts.boostedName && boosts.boostedName === creatureName ? 2 : 1;
   return rate * boosted;
+}
+
+/* Quantas vezes mais rápido o bicho renasce.
+   Boosted: 2x. Evento Rapid Respawn: 5x. Os dois somam (TibiaWiki): 7x. */
+function respawnFactor(creatureName, boosts) {
+  const boosted = boosts.boostedName === creatureName;
+  const f = (boosts.rapid ? 5 : 0) + (boosted ? 2 : 0);
+  return f || 1;
 }
 
 /* XP por hora caçando UMA criatura sem limite de respawn.
@@ -106,7 +116,7 @@ function routeStats(player, mobs, travelMin, boosts, overhead, respawnS) {
     const c = CREATURES.find(x => x.name === name);
     if (!c || !count) continue;
     const f = fightStats(player, c);
-    const resp = boosts.boostedName === name ? respawnS / 2 : respawnS;
+    const resp = respawnS / respawnFactor(name, boosts);
     rows.push({ c, count, f, resp, mult: xpMultiplier(name, boosts) });
   }
   if (rows.some(r => !isFinite(r.f.killSeconds))) {

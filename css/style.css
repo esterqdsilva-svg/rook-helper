@@ -91,6 +91,7 @@ input:focus, select:focus { outline: 2px solid var(--ouro); outline-offset: 0; b
 .conteudo { display: none; }
 .conteudo.ativo { display: block; }
 
+.nota { color: var(--amarelo); font-size: .8rem; margin: -4px 0 10px; }
 .dica { color: var(--suave); font-size: .88rem; margin: 0 0 12px; }
 
 .card {
