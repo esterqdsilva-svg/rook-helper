@@ -3,6 +3,20 @@
    ===================================================================== */
 const $ = (id) => document.getElementById(id);
 const fmt = (n, d = 0) => Number(n).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+/* Lê um número digitado ("3,5" ou "3.5"). Vazio ou inválido vira NaN. */
+const num = (v) => parseFloat(String(v).replace(",", "."));
+
+/* Campos numéricos: aceitam só dígitos e vírgula/ponto, e selecionam o valor ao clicar. */
+document.addEventListener("input", (e) => {
+  const el = e.target;
+  if (el.inputMode !== "decimal") return;
+  const limpo = el.value.replace(/[^0-9.,]/g, "");
+  if (limpo !== el.value) el.value = limpo;
+}, true);
+document.addEventListener("focusin", (e) => {
+  if (e.target.inputMode === "decimal") setTimeout(() => e.target.select(), 0);
+});
+
 const API = "https://api.tibiadata.com/v5";
 const DEFAULT_WORLD = "Belobra"; // mundo da galera
 
@@ -48,11 +62,11 @@ function saveHunts() { localStorage.setItem("rook.hunts.v1", JSON.stringify(hunt
 function getPlayer() {
   const weapon = WEAPONS.find(w => w.name === $("weapon").value) || WEAPONS[0];
   return {
-    level: Math.max(1, +$("level").value || 1),
-    skill: Math.max(0, +$("skill").value || 10),
+    level: Math.max(1, num($("level").value) || 1),
+    skill: Math.max(0, num($("skill").value) || 10),
     weapon,
     mode: $("mode").value,
-    dist: +$("dist").value,
+    dist: num($("dist").value),
   };
 }
 function boostedName() {
@@ -72,8 +86,8 @@ function getBoosts(over = {}) {
     ...over,
   };
 }
-const overhead = () => Math.max(0, +$("overhead").value || 0);
-const respawn = () => Math.max(10, +$("respawn").value || 60);
+const overhead = () => Math.max(0, num($("overhead").value) || 0);
+const respawn = () => Math.max(10, num($("respawn").value) || 60);
 
 /* ---------- setup ---------- */
 function fillSelects() {
@@ -172,14 +186,14 @@ function renderHunts() {
       <div class="mobs">
         ${Object.entries(h.mobs).map(([m, n]) => `
           <div class="mob"><span>${m}</span>
-            <input type="number" min="0" max="99" value="${n}" data-mob="${m}" class="h-count" aria-label="Quantidade de ${m}">
+            <input type="text" inputmode="decimal" autocomplete="off" min="0" max="99" value="${n}" data-mob="${m}" class="h-count" aria-label="Quantidade de ${m}">
           </div>`).join("")}
       </div>
       <div class="add-mob">
         <select class="h-newmob"><option value="">+ adicionar bicho…</option>${mobOptions(Object.keys(h.mobs))}</select>
       </div>
       <div class="travel"><span>Minutos andando por volta</span>
-        <input type="number" min="0" step="0.5" value="${h.travelMin}" class="h-travel" aria-label="Minutos andando">
+        <input type="text" inputmode="decimal" autocomplete="off" min="0" step="0.5" value="${h.travelMin}" class="h-travel" aria-label="Minutos andando">
       </div>
     </div>`).join("") +
     `<div class="hunt" style="display:flex;align-items:center;justify-content:center">
@@ -237,17 +251,17 @@ function renderRota() {
 /* ---------- aba meta ---------- */
 function renderMeta() {
   $("metaManualWrap").hidden = $("metaFonte").value !== "manual";
-  const L = Math.max(1, +$("metaLevel").value || 1);
-  const pct = Math.min(99.99, Math.max(0, +$("metaPct").value || 0)) / 100;
-  const T = Math.max(L + 1, +$("metaAlvo").value || L + 1);
+  const L = Math.max(1, num($("metaLevel").value) || 1);
+  const pct = Math.min(99.99, Math.max(0, num($("metaPct").value) || 0)) / 100;
+  const T = Math.max(L + 1, num($("metaAlvo").value) || L + 1);
   const atual = expForLevel(L) + pct * (expForLevel(L + 1) - expForLevel(L));
   const falta = expForLevel(T) - atual;
   let xph = 0, fonte = "";
   const f = $("metaFonte").value;
   if (f === "rota") { xph = lastRoute && lastRoute.xph || 0; fonte = "rota marcada"; }
   else if (f === "melhor") { xph = lastBest ? lastBest.s.xph : 0; fonte = lastBest ? `${lastBest.c.name} sem parar` : ""; }
-  else { xph = +$("metaManual").value || 0; fonte = "valor digitado"; }
-  const hpd = Math.max(0.5, +$("metaHorasDia").value || 1);
+  else { xph = num($("metaManual").value) || 0; fonte = "valor digitado"; }
+  const hpd = Math.max(0.5, num($("metaHorasDia").value) || 1);
   if (!xph) {
     $("resultadoMeta").innerHTML = `<p class="sub">Monte uma rota na aba Rotas (ou escolha outra fonte de XP/h).</p>`;
     return;
@@ -418,8 +432,8 @@ $("world").addEventListener("change", renderBosses);
 $("listaHunts").addEventListener("input", (e) => {
   const card = e.target.closest(".hunt"); if (!card || card.dataset.i == null) return;
   const h = hunts[+card.dataset.i];
-  if (e.target.classList.contains("h-count")) h.mobs[e.target.dataset.mob] = +e.target.value || 0;
-  if (e.target.classList.contains("h-travel")) h.travelMin = +e.target.value || 0;
+  if (e.target.classList.contains("h-count")) h.mobs[e.target.dataset.mob] = num(e.target.value) || 0;
+  if (e.target.classList.contains("h-travel")) h.travelMin = num(e.target.value) || 0;
   saveHunts(); renderRota(); renderMeta();
 });
 $("listaHunts").addEventListener("change", (e) => {
