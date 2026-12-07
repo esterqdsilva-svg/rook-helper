@@ -600,7 +600,7 @@ function renderAnalyser() {
   if (taxa && Math.abs(taxa - taxaPainel) > 0.1)
     avisos.push(`A taxa de XP da hunt foi ${fmt(taxa * 100)}%, mas o painel está em ${fmt(taxaPainel * 100)}% (confira PA, stamina, XP Boost e Double XP).`);
   if (extra < -1)
-    avisos.push(`Quem caçou matou ${fmt(-extra, 1)} s mais rápido por kill do que o personagem do painel (confira level, arma, skill e attack value).`);
+    avisos.push(`Quem caçou matou ${fmt(-extra, 1)} s mais rápido por kill do que o personagem do painel (confira level, arma, skill e attack value${p.weapon.type === "distance" ? `; com arco/spear, a <b>distância do alvo</b> muda muito o acerto: hoje está em ${p.dist}${p.dist !== 2 ? ", tente 2" : ""}` : ""}).`);
   const painelDiferente = avisos.length > 0;
   const novo = Math.round(Math.max(0, extra) * 10) / 10;
   const podeAjustar = !painelDiferente && Math.abs(novo - overhead()) >= 0.05;
@@ -643,7 +643,7 @@ function renderAnalyser() {
       <ul>${itens.map(([t, txt]) => `<li class="${t}">${txt}</li>`).join("")}</ul>
     </div>`;
   out.innerHTML = `
-    <div class="comparando">Comparando com o personagem do painel ao lado: <b>level ${p.level}</b> · <b>${p.weapon.name}</b> · skill ${p.skill} · attack value <b>${fmt(pAv)}</b> · taxa de XP ${fmt(taxaPainel * 100)}%</div>
+    <div class="comparando">Comparando com o personagem do painel ao lado: <b>level ${p.level}</b> · <b>${p.weapon.name}</b> · skill ${p.skill} · attack value <b>${fmt(pAv)}</b>${p.weapon.type === "distance" ? ` · distância <b>${p.dist}</b> (${fmt(Math.min(1, distanceHitChance(p.skill, p.dist, p.weapon.hands) + (p.prof.hit || 0) / 100) * 100)}% de acerto)` : ""} · taxa de XP ${fmt(taxaPainel * 100)}%</div>
     <div class="sub">${usouReal ? `Caçando ${fmtHoras(horas)} (sessão do analyser maior)` : `Sessão de ${fmtHoras(horas)}`}</div>
     <div class="big">${fmt(a.xp / horas)} XP/h</div>
     <div class="sub">${fmt(raw / horas)} XP/h bruta${rawTxt} · ${fmt(total / horas)} kills/h${a.balance ? ` · balance ${a.balance}` : ""}</div>
