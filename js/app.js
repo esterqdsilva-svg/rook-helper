@@ -608,6 +608,33 @@ function renderAnalyser() {
   const desfazerTxt = !$("overhead").value.trim() ? "" :
     prevSalvo !== null ? `Desfazer (voltar para ${prevSalvo.trim() ? prevSalvo + " s" : "o automático"})` : `Voltar para o automático (${fmt(overheadAuto(), 1)} s)`;
   const pAv = attackValue(p);
+  // Resumo: a hunt foi o esperado?
+  const efic = a.segundos ? Math.min(1, lutando / a.segundos) : 0;
+  const itens = [];
+  let bom = !painelDiferente;
+  if (!(taxa && Math.abs(taxa - taxaPainel) > 0.1)) {
+    const bruta = a.raw && !desconhecidos.length ? (Math.abs(rawCalc - a.raw) <= a.raw * 0.02 ? " e a XP bruta bate com os bichos mortos" : "") : "";
+    itens.push(["ok", `<b>XP certa.</b> Taxa de ${fmt(taxa * 100)}%, igual aos bônus marcados (${fmt(taxaPainel * 100)}%)${bruta}.`]);
+  }
+  if (extra >= -1) {
+    const perdido = Math.max(0, a.segundos - lutando);
+    if (efic >= 0.85) {
+      itens.push(["ok", `<b>Ritmo ótimo.</b> ${fmt(efic * 100)}% do tempo matando: você matou no limite do seu dano e quase não perdeu tempo.`]);
+      itens.push(["dica", `Para subir a XP/h daqui, só com <b>mais dano</b> (skill, proficiência) ou bichos que dão mais XP. Mais bichos na rota não ajudaria.`]);
+    } else if (efic >= 0.6) {
+      itens.push(["ok", `<b>Bom ritmo.</b> ${fmt(efic * 100)}% do tempo matando. Uns <b>${fmtMin(perdido)}</b> foram andando, lootando ou procurando bicho.`]);
+      itens.push(["dica", `Uma rota com bichos mais juntos (ou montaria) recupera parte desse tempo.`]);
+    } else {
+      bom = false;
+      itens.push(["alerta", `<b>Muito tempo sem matar.</b> Só ${fmt(efic * 100)}% do tempo matando; uns <b>${fmtMin(perdido)}</b> sem bicho. Foi respawn lento, rota pequena ou tempo parado.`]);
+      itens.push(["dica", usouReal ? `Junte outra hunt na rota (aba Rotas) ou cace em dia de Rapid Respawn.` : `Se ficou parado ou AFK com o analyser ligado, preencha os <b>minutos caçando de verdade</b> ao lado. Se não, junte outra hunt na rota ou cace em dia de Rapid Respawn.`]);
+    }
+  }
+  const veredito = painelDiferente ? "" : `
+    <div class="veredito ${bom ? "bom" : "ruim"}">
+      <div class="veredito-titulo">${bom ? "✓ Hunt dentro do esperado" : "⚠ Dava para render mais"}</div>
+      <ul>${itens.map(([t, txt]) => `<li class="${t}">${txt}</li>`).join("")}</ul>
+    </div>`;
   out.innerHTML = `
     <div class="comparando">Comparando com o personagem do painel ao lado: <b>level ${p.level}</b> · <b>${p.weapon.name}</b> · skill ${p.skill} · attack value <b>${fmt(pAv)}</b> · taxa de XP ${fmt(taxaPainel * 100)}%</div>
     <div class="sub">${usouReal ? `Caçando ${fmtHoras(horas)} (sessão do analyser maior)` : `Sessão de ${fmtHoras(horas)}`}</div>
@@ -618,6 +645,7 @@ function renderAnalyser() {
       <div><small>Kills/h que o site estima</small><b>${fmt(kphSite)}</b></div>
       <div><small>Sua taxa de XP média</small><b>${fmt(taxa * 100)}%</b></div>
     </div>
+    ${painelDiferente ? `<div class="aviso-vermelho"><b>O painel ao lado parece estar com outro personagem.</b> ${avisos.join(" ")} Arrume o painel com os dados de quem caçou para a comparação valer.</div>` : veredito}
     <div class="tabela-wrap"><table>
       <thead><tr><th>Bicho</th><th>Kills</th><th>Kills/h</th><th>Tempo/kill (site)</th></tr></thead>
       <tbody>${rows.map(r => `<tr><td>${r.c ? r.c.name : r.nome + (r.zero ? ' <span class="tag est">0 XP</span>' : ' <span class="tag est">fora de Rook</span>')}</td>
@@ -625,10 +653,8 @@ function renderAnalyser() {
         <td>${r.f && isFinite(r.f.killSeconds) ? fmt(r.f.killSeconds, 1) + " s" : "—"}</td></tr>`).join("")}</tbody>
     </table></div>
     ${a.raw && Math.abs(rawCalc - a.raw) > a.raw * 0.02 && !desconhecidos.length ? `<p class="sub">A XP bruta pelos dados do site seria ${fmt(rawCalc)}, diferente dos ${fmt(a.raw)} do analyser.</p>` : ""}
-    ${painelDiferente ? `<div class="aviso-vermelho"><b>O painel ao lado parece estar com outro personagem.</b> ${avisos.join(" ")} Arrume o painel com os dados de quem caçou para a comparação valer.</div>` : ""}
-    ${parado > 0.3 && !painelDiferente ? `<p class="aviso-vermelho" style="color:var(--amarelo);border-color:var(--amarelo);background:rgba(232,197,71,.08)">Você passou uns <b>${fmt(parado * 100)}% do tempo sem bicho para matar</b>. A hunt foi limitada pelo respawn ou por poucos bichos, não pelo seu dano. Uma rota maior (ou Rapid Respawn) daria mais XP/h.${usouReal ? "" : " Se você ficou parado ou AFK com o analyser ligado, preencha os minutos caçando de verdade ao lado."}</p>` : ""}
-    <div class="explica">
-      <b>O que o botão abaixo faz</b>
+    <details class="explica" ${$("overhead").value.trim() ? "open" : ""}>
+      <summary><b>Usar o meu ritmo nas contas do site</b> <small>(opcional)</small></summary>
       <ol>
         <li>Pelo personagem do painel, o site calcula que você passaria <b>${fmtMin(lutando)}</b> só atirando/batendo nesses bichos.</li>
         <li>A hunt durou <b>${fmtMin(a.segundos)}</b>. ${extra >= 0
@@ -641,7 +667,7 @@ function renderAnalyser() {
         : `<p class="sub">${painelDiferente ? "Arrume o painel antes de usar o seu ritmo." : "Não há o que ajustar: o site já usa esse valor."}</p>`}
       ${desfazerTxt ? `<button class="btn sec" id="desfazer" style="margin:8px 0 0">${desfazerTxt}</button>` : ""}
       <p class="sub">Só vale para hunts normais. Se você ficou esperando respawn ou AFK, o tempo parado entra como se fosse o seu ritmo.</p>
-    </div>`;
+    </details>`;
   const btn = $("calibrar");
   if (btn) btn.onclick = () => {
     localStorage.setItem("rook.overheadPrev", $("overhead").value);
