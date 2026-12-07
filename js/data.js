@@ -120,7 +120,7 @@ const HUNTS = [
   { id: "goblins",   name: "Goblins (Goblin Temple)",        where: "Leste",                     travelMin: 2, mobs: { "Goblin": 7 } },
   { id: "orcs",      name: "Rookgaard Orc Fortress",         where: "Oeste, na fortaleza orc",   travelMin: 3, mobs: { "Orc": 8, "Orc Spearman": 3 } },
   { id: "rotworms",  name: "Caverna dos Rotworms",           where: "Subsolo da wilderness",     travelMin: 2, mobs: { "Rotworm": 6 } },
-  { id: "skeletons", name: "Esqueletos (lado premium)",      where: "Lado premium",              travelMin: 2, mobs: { "Skeleton": 6 } },
+  { id: "skeletons", name: "Esqueletos (lado premium)",      where: "Lado premium",              travelMin: 2, mobs: { "Skeleton": 5 } }, // nascem 5 por vez (informado pela galera, 06/12/2026)
   { id: "minohell",  name: "Minotaur Hell",                  where: "Wilderness, subsolo",       travelMin: 3, mobs: { "Minotaur": 9 } },
 ];
 

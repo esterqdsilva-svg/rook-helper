@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rook Helper: calculadora de XP para Rookgaard</title>
   <meta name="description" content="Calculadora de dano, XP por hora, rotas, stamina, boosted creature e chance do Apprentice Sheng para rookstayers.">
-  <link rel="stylesheet" href="css/style.css?v=11">
+  <link rel="stylesheet" href="css/style.css?v=12">
 </head>
 <body>
   <header class="topo">
@@ -79,8 +79,9 @@
       <label class="check"><input type="checkbox" id="rapid"> Rapid Respawn (5× mais rápido)</label>
 
       <h3>Ajustes finos</h3>
-      <label>Segundos extras por kill <small>(andar, lootear, curar; com arco/spear quase 0, porque atira andando)</small>
-        <input type="text" inputmode="decimal" autocomplete="off" id="overhead" min="0" max="120" value="6">
+      <label>Segundos extras por kill <small>(andar, lootear, curar)</small>
+        <input type="text" inputmode="decimal" autocomplete="off" id="overhead" placeholder="automático">
+        <small id="overheadAuto"></small>
       </label>
       <label>Respawn médio (segundos)
         <input type="text" inputmode="decimal" autocomplete="off" id="respawn" min="10" max="900" value="60">
@@ -186,6 +187,9 @@
             <label>Dados do Hunt Analyser
               <textarea id="analyserTxt" rows="14" placeholder="Session data: From ...&#10;Session: 02:12h&#10;Raw XP Gain: 43,465&#10;XP Gain: 80,212&#10;...&#10;Killed Monsters:&#10;  559x minotaur"></textarea>
             </label>
+            <label>Minutos caçando de verdade <small>(opcional: se ficou parado/AFK com o analyser ligado)</small>
+              <input type="text" inputmode="decimal" autocomplete="off" id="analyserMin" placeholder="em branco = sessão inteira">
+            </label>
           </div>
           <div class="card destaque" id="resultadoAnalyser"><p class="sub">Cole os dados ao lado.</p></div>
         </div>
@@ -212,8 +216,8 @@
     </main>
   </div>
 
-  <script src="js/data.js?v=11"></script>
-  <script src="js/calc.js?v=11"></script>
-  <script src="js/app.js?v=11"></script>
+  <script src="js/data.js?v=12"></script>
+  <script src="js/calc.js?v=12"></script>
+  <script src="js/app.js?v=12"></script>
 </body>
 </html>

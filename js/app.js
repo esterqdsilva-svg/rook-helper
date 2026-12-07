@@ -34,6 +34,7 @@ function saveInputs() {
     const el = $(id);
     s[id] = el.type === "checkbox" ? el.checked : el.value;
   }
+  s.overheadV2 = true;
   localStorage.setItem("rook.inputs", JSON.stringify(s));
 }
 function loadInputs() {
@@ -43,6 +44,7 @@ function loadInputs() {
       const el = $(id);
       if (!el) continue;
       if (id === "stamina" && v === "laranja") v = "vermelha"; // nome antigo
+      if (id === "overhead" && v === "6" && !s.overheadV2) v = ""; // 6 era o padrão antigo: vira automático
       if (el.type === "checkbox") el.checked = v; else el.value = v;
     }
   } catch (e) { /* ignora */ }
@@ -53,7 +55,11 @@ let hunts = loadHunts();
 function loadHunts() {
   try {
     const s = JSON.parse(localStorage.getItem("rook.hunts.v1"));
-    if (Array.isArray(s) && s.length) return s;
+    if (Array.isArray(s) && s.length) {
+      const sk = s.find(h => h.id === "skeletons");
+      if (sk && sk.mobs && sk.mobs.Skeleton === 6) sk.mobs.Skeleton = 5; // padrão antigo
+      return s;
+    }
   } catch (e) { /* ignora */ }
   return HUNTS.map(h => ({ ...h, mobs: { ...h.mobs }, on: h.id === "trolls" }));
 }
@@ -144,7 +150,14 @@ function getBoosts(over = {}) {
     ...over,
   };
 }
-const overhead = () => Math.max(0, num($("overhead").value) || 0);
+/* Segundos extras por kill. Em branco = automático pelo tipo de arma:
+   arco/spear atiram andando (nas hunts da galera sobrou ~0,3 s por kill); corpo a corpo precisa ir até o bicho. */
+const OVERHEAD_AUTO = { distance: 0.5, melee: 6 };
+const overheadAuto = () => getPlayer().weapon.type === "distance" ? OVERHEAD_AUTO.distance : OVERHEAD_AUTO.melee;
+const overhead = () => {
+  const v = num($("overhead").value);
+  return isNaN(v) ? overheadAuto() : Math.max(0, v);
+};
 const respawn = () => Math.max(10, num($("respawn").value) || 60);
 
 /* ---------- setup ---------- */
@@ -185,6 +198,8 @@ function renderPersonagem() {
   $("notaPA").hidden = !(b.stamina === "verde" && !b.premium);
   $("notaVermelha").hidden = b.stamina !== "vermelha";
   $("notaMount").hidden = !(p.mount && !b.premium);
+  $("overheadAuto").textContent = $("overhead").value.trim() ? "" :
+    (isDist ? `Automático: ${fmt(OVERHEAD_AUTO.distance, 1)} s (arco/spear atiram andando)` : `Automático: ${fmt(OVERHEAD_AUTO.melee)} s (corpo a corpo anda até o bicho)`);
   const eventos = [b.doubleXp && "Double XP", b.rapid && "Rapid Respawn"].filter(Boolean);
   $("resumoPersonagem").innerHTML = `
     <div><span>Dano médio (attack value)</span><b>${fmt(av)}</b></div>
@@ -555,6 +570,9 @@ function renderAnalyser() {
     return;
   }
   const p = getPlayer();
+  const minReal = num($("analyserMin").value);
+  const usouReal = minReal > 0 && minReal * 60 < a.segundos;
+  if (usouReal) a.segundos = minReal * 60;
   const horas = a.segundos / 3600;
   const rows = a.kills.map(k => {
     const c = CREATURES.find(x => x.name.toLowerCase() === k.nome.toLowerCase());
@@ -575,7 +593,7 @@ function renderAnalyser() {
   const desconhecidos = rows.filter(r => !r.c && !r.zero).map(r => r.nome);
   const parado = totalConh ? Math.max(0, extra) * totalConh / a.segundos : 0;
   out.innerHTML = `
-    <div class="sub">Sessão de ${fmtHoras(horas)}</div>
+    <div class="sub">${usouReal ? `Caçando ${fmtHoras(horas)} (sessão do analyser maior)` : `Sessão de ${fmtHoras(horas)}`}</div>
     <div class="big">${fmt(a.xp / horas)} XP/h</div>
     <div class="sub">${fmt(raw / horas)} XP/h bruta${rawTxt} · ${fmt(total / horas)} kills/h${a.balance ? ` · balance ${a.balance}` : ""}</div>
     <div class="comparativo">
@@ -593,7 +611,7 @@ function renderAnalyser() {
     <p>${extra >= 0
       ? `Na sua hunt sobraram <b>${fmt(extra, 1)} s por kill</b> além do tempo atirando/batendo (andar, esperar respawn, curar). O site está usando ${fmt(overhead(), 1)} s.`
       : `Você matou <b>mais rápido</b> do que o site calcula (${fmt(-extra, 1)} s a menos por kill). Pode ser crítico, proficiency ou bichos já machucados por outra pessoa.`}</p>
-    ${parado > 0.3 ? `<p class="aviso-vermelho" style="color:var(--amarelo);border-color:var(--amarelo);background:rgba(232,197,71,.08)">Você passou uns <b>${fmt(parado * 100)}% do tempo sem bicho para matar</b>. A hunt foi limitada pelo respawn ou por poucos bichos, não pelo seu dano. Uma rota maior (ou Rapid Respawn) daria mais XP/h.</p>` : ""}
+    ${parado > 0.3 ? `<p class="aviso-vermelho" style="color:var(--amarelo);border-color:var(--amarelo);background:rgba(232,197,71,.08)">Você passou uns <b>${fmt(parado * 100)}% do tempo sem bicho para matar</b>. A hunt foi limitada pelo respawn ou por poucos bichos, não pelo seu dano. Uma rota maior (ou Rapid Respawn) daria mais XP/h.${usouReal ? "" : " Se você ficou parado ou AFK com o analyser ligado, preencha os minutos caçando de verdade ao lado."}</p>` : ""}
     <button class="btn" id="calibrar">Ajustar o site para a minha hunt</button>
     <p class="sub">Isso muda os "segundos extras por kill" no painel ao lado para ${fmt(Math.max(0, extra), 1)}. Confira se level, skill, arma e attack value estão iguais aos da hunt.</p>`;
   $("calibrar").onclick = () => {
@@ -602,6 +620,7 @@ function renderAnalyser() {
   };
 }
 $("analyserTxt").addEventListener("input", (e) => { e.stopPropagation(); renderAnalyser(); });
+$("analyserMin").addEventListener("input", (e) => { e.stopPropagation(); localStorage.setItem("rook.analyserMin", e.target.value); renderAnalyser(); });
 
 /* ---------- eventos ---------- */
 function renderAll() {
@@ -654,6 +673,7 @@ $("addCustom").addEventListener("click", () => {
 
 /* ---------- início ---------- */
 $("analyserTxt").value = localStorage.getItem("rook.analyser") || "";
+$("analyserMin").value = localStorage.getItem("rook.analyserMin") || "";
 fillSelects();
 loadInputs();
 renderProfUI();
