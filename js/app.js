@@ -630,9 +630,16 @@ function renderAnalyser() {
       itens.push(["dica", usouReal ? `Junte outra hunt na rota (aba Rotas) ou cace em dia de Rapid Respawn.` : `Se ficou parado ou AFK com o analyser ligado, preencha os <b>minutos caçando de verdade</b> ao lado. Se não, junte outra hunt na rota ou cace em dia de Rapid Respawn.`]);
     }
   }
-  const veredito = painelDiferente ? "" : `
+  if (painelDiferente) {
+    itens.unshift(...avisos.map(av => ["alerta", av]));
+    itens.push(["dica", `Para o resumo ficar certo, coloque no painel ao lado o <b>level, a arma, a skill, o attack value e os bônus</b> de quem caçou.`]);
+  }
+  const titulo = painelDiferente ? "⚠ Resumo aproximado: o painel está com outro personagem"
+    : bom ? "✓ Hunt dentro do esperado" : "⚠ Dava para render mais";
+  const veredito = `
     <div class="veredito ${bom ? "bom" : "ruim"}">
-      <div class="veredito-titulo">${bom ? "✓ Hunt dentro do esperado" : "⚠ Dava para render mais"}</div>
+      <small class="veredito-rotulo">RESUMO DA HUNT</small>
+      <div class="veredito-titulo">${titulo}</div>
       <ul>${itens.map(([t, txt]) => `<li class="${t}">${txt}</li>`).join("")}</ul>
     </div>`;
   out.innerHTML = `
@@ -640,12 +647,13 @@ function renderAnalyser() {
     <div class="sub">${usouReal ? `Caçando ${fmtHoras(horas)} (sessão do analyser maior)` : `Sessão de ${fmtHoras(horas)}`}</div>
     <div class="big">${fmt(a.xp / horas)} XP/h</div>
     <div class="sub">${fmt(raw / horas)} XP/h bruta${rawTxt} · ${fmt(total / horas)} kills/h${a.balance ? ` · balance ${a.balance}` : ""}</div>
+    ${veredito}
     <div class="comparativo">
       <div><small>Kills/h reais</small><b>${fmt(total / horas)}</b></div>
       <div><small>Kills/h que o site estima</small><b>${fmt(kphSite)}</b></div>
       <div><small>Sua taxa de XP média</small><b>${fmt(taxa * 100)}%</b></div>
     </div>
-    ${painelDiferente ? `<div class="aviso-vermelho"><b>O painel ao lado parece estar com outro personagem.</b> ${avisos.join(" ")} Arrume o painel com os dados de quem caçou para a comparação valer.</div>` : veredito}
+
     <div class="tabela-wrap"><table>
       <thead><tr><th>Bicho</th><th>Kills</th><th>Kills/h</th><th>Tempo/kill (site)</th></tr></thead>
       <tbody>${rows.map(r => `<tr><td>${r.c ? r.c.name : r.nome + (r.zero ? ' <span class="tag est">0 XP</span>' : ' <span class="tag est">fora de Rook</span>')}</td>
