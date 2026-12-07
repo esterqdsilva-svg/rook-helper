@@ -203,3 +203,11 @@ td.xph { color: var(--ouro2); font-weight: 650; }
 
 .link-ouro { color: var(--ouro2); font-weight: 600; }
 #listaHunts { scroll-margin-top: 16px; }
+
+/* Minha hunt */
+.comparando { background: var(--bg2); border: 1px solid var(--borda); border-radius: 8px; padding: 8px 10px; font-size: .85rem; color: var(--suave); margin-bottom: 12px; }
+.comparando b { color: var(--texto); }
+.explica { background: var(--bg2); border: 1px solid #5a4a2c; border-radius: 8px; padding: 12px 14px; margin-top: 12px; font-size: .9rem; }
+.explica ol { margin: 8px 0 12px; padding-left: 20px; }
+.explica li { margin-bottom: 6px; }
+.link-btn { background: none; border: none; padding: 0; color: var(--ouro2); text-decoration: underline; cursor: pointer; font: inherit; }

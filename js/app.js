@@ -198,8 +198,9 @@ function renderPersonagem() {
   $("notaPA").hidden = !(b.stamina === "verde" && !b.premium);
   $("notaVermelha").hidden = b.stamina !== "vermelha";
   $("notaMount").hidden = !(p.mount && !b.premium);
-  $("overheadAuto").textContent = $("overhead").value.trim() ? "" :
-    (isDist ? `Automático: ${fmt(OVERHEAD_AUTO.distance, 1)} s (arco/spear atiram andando)` : `Automático: ${fmt(OVERHEAD_AUTO.melee)} s (corpo a corpo anda até o bicho)`);
+  $("overheadAuto").innerHTML = $("overhead").value.trim()
+    ? `Ajustado por você. <button type="button" class="link-btn voltar-auto">Voltar para o automático (${fmt(overheadAuto(), 1)} s)</button>`
+    : (isDist ? `Automático: ${fmt(OVERHEAD_AUTO.distance, 1)} s (arco/spear atiram andando)` : `Automático: ${fmt(OVERHEAD_AUTO.melee)} s (corpo a corpo anda até o bicho)`);
   const eventos = [b.doubleXp && "Double XP", b.rapid && "Rapid Respawn"].filter(Boolean);
   $("resumoPersonagem").innerHTML = `
     <div><span>Dano médio (attack value)</span><b>${fmt(av)}</b></div>
@@ -369,6 +370,7 @@ function renderMeta() {
       <div class="kv"><span>Próximo level (${L + 1}) em</span><b>${fmtHoras((expForLevel(L + 1) - atual) / xph)}</b></div>
     </div>${notaVerde}`;
 }
+function fmtMin(seg) { return seg >= 3600 ? fmtHoras(seg / 3600) : fmt(seg / 60) + " min"; }
 function fmtHoras(h) {
   if (!isFinite(h)) return "—";
   const t = Math.round(h * 60);
@@ -592,7 +594,22 @@ function renderAnalyser() {
   const taxa = raw ? a.xp / raw : 0;
   const desconhecidos = rows.filter(r => !r.c && !r.zero).map(r => r.nome);
   const parado = totalConh ? Math.max(0, extra) * totalConh / a.segundos : 0;
+  // O painel bate com quem caçou? Taxa de XP e velocidade de kill denunciam quando não.
+  const taxaPainel = xpMultiplier("__nenhum__", getBoosts({ boostedName: null }));
+  const avisos = [];
+  if (taxa && Math.abs(taxa - taxaPainel) > 0.1)
+    avisos.push(`A taxa de XP da hunt foi ${fmt(taxa * 100)}%, mas o painel está em ${fmt(taxaPainel * 100)}% (confira PA, stamina, XP Boost e Double XP).`);
+  if (extra < -1)
+    avisos.push(`Quem caçou matou ${fmt(-extra, 1)} s mais rápido por kill do que o personagem do painel (confira level, arma, skill e attack value).`);
+  const painelDiferente = avisos.length > 0;
+  const novo = Math.round(Math.max(0, extra) * 10) / 10;
+  const podeAjustar = !painelDiferente && Math.abs(novo - overhead()) >= 0.05;
+  const prevSalvo = localStorage.getItem("rook.overheadPrev");
+  const desfazerTxt = !$("overhead").value.trim() ? "" :
+    prevSalvo !== null ? `Desfazer (voltar para ${prevSalvo.trim() ? prevSalvo + " s" : "o automático"})` : `Voltar para o automático (${fmt(overheadAuto(), 1)} s)`;
+  const pAv = attackValue(p);
   out.innerHTML = `
+    <div class="comparando">Comparando com o personagem do painel ao lado: <b>level ${p.level}</b> · <b>${p.weapon.name}</b> · skill ${p.skill} · attack value <b>${fmt(pAv)}</b> · taxa de XP ${fmt(taxaPainel * 100)}%</div>
     <div class="sub">${usouReal ? `Caçando ${fmtHoras(horas)} (sessão do analyser maior)` : `Sessão de ${fmtHoras(horas)}`}</div>
     <div class="big">${fmt(a.xp / horas)} XP/h</div>
     <div class="sub">${fmt(raw / horas)} XP/h bruta${rawTxt} · ${fmt(total / horas)} kills/h${a.balance ? ` · balance ${a.balance}` : ""}</div>
@@ -608,17 +625,44 @@ function renderAnalyser() {
         <td>${r.f && isFinite(r.f.killSeconds) ? fmt(r.f.killSeconds, 1) + " s" : "—"}</td></tr>`).join("")}</tbody>
     </table></div>
     ${a.raw && Math.abs(rawCalc - a.raw) > a.raw * 0.02 && !desconhecidos.length ? `<p class="sub">A XP bruta pelos dados do site seria ${fmt(rawCalc)}, diferente dos ${fmt(a.raw)} do analyser.</p>` : ""}
-    <p>${extra >= 0
-      ? `Na sua hunt sobraram <b>${fmt(extra, 1)} s por kill</b> além do tempo atirando/batendo (andar, esperar respawn, curar). O site está usando ${fmt(overhead(), 1)} s.`
-      : `Você matou <b>mais rápido</b> do que o site calcula (${fmt(-extra, 1)} s a menos por kill). Pode ser crítico, proficiency ou bichos já machucados por outra pessoa.`}</p>
-    ${parado > 0.3 ? `<p class="aviso-vermelho" style="color:var(--amarelo);border-color:var(--amarelo);background:rgba(232,197,71,.08)">Você passou uns <b>${fmt(parado * 100)}% do tempo sem bicho para matar</b>. A hunt foi limitada pelo respawn ou por poucos bichos, não pelo seu dano. Uma rota maior (ou Rapid Respawn) daria mais XP/h.${usouReal ? "" : " Se você ficou parado ou AFK com o analyser ligado, preencha os minutos caçando de verdade ao lado."}</p>` : ""}
-    <button class="btn" id="calibrar">Ajustar o site para a minha hunt</button>
-    <p class="sub">Isso muda os "segundos extras por kill" no painel ao lado para ${fmt(Math.max(0, extra), 1)}. Confira se level, skill, arma e attack value estão iguais aos da hunt.</p>`;
-  $("calibrar").onclick = () => {
-    $("overhead").value = String(Math.round(Math.max(0, extra) * 10) / 10).replace(".", ",");
+    ${painelDiferente ? `<div class="aviso-vermelho"><b>O painel ao lado parece estar com outro personagem.</b> ${avisos.join(" ")} Arrume o painel com os dados de quem caçou para a comparação valer.</div>` : ""}
+    ${parado > 0.3 && !painelDiferente ? `<p class="aviso-vermelho" style="color:var(--amarelo);border-color:var(--amarelo);background:rgba(232,197,71,.08)">Você passou uns <b>${fmt(parado * 100)}% do tempo sem bicho para matar</b>. A hunt foi limitada pelo respawn ou por poucos bichos, não pelo seu dano. Uma rota maior (ou Rapid Respawn) daria mais XP/h.${usouReal ? "" : " Se você ficou parado ou AFK com o analyser ligado, preencha os minutos caçando de verdade ao lado."}</p>` : ""}
+    <div class="explica">
+      <b>O que o botão abaixo faz</b>
+      <ol>
+        <li>Pelo personagem do painel, o site calcula que você passaria <b>${fmtMin(lutando)}</b> só atirando/batendo nesses bichos.</li>
+        <li>A hunt durou <b>${fmtMin(a.segundos)}</b>. ${extra >= 0
+          ? `A diferença (<b>${fmtMin(a.segundos - lutando)}</b>) foi andar, lootear, curar e procurar bicho: dá <b>${fmt(extra, 1)} s por kill</b>. Esse é o seu ritmo.`
+          : `Você matou <b>mais rápido</b> do que o site calcula (${fmt(-extra, 1)} s a menos por kill), então não sobrou tempo extra.`}</li>
+        <li>Hoje as abas Bichos, Rotas e Meta somam <b>${fmt(overhead(), 1)} s por kill</b> (${$("overhead").value.trim() ? "valor ajustado" : "automático"}). ${podeAjustar ? `Clicando, passam a somar <b>${fmt(novo, 1)} s</b>, e a XP/h delas fica no seu ritmo.` : ""}</li>
+      </ol>
+      ${podeAjustar
+        ? `<button class="btn" id="calibrar">Usar o meu ritmo (${fmt(novo, 1)} s por kill) nas contas</button>`
+        : `<p class="sub">${painelDiferente ? "Arrume o painel antes de usar o seu ritmo." : "Não há o que ajustar: o site já usa esse valor."}</p>`}
+      ${desfazerTxt ? `<button class="btn sec" id="desfazer" style="margin:8px 0 0">${desfazerTxt}</button>` : ""}
+      <p class="sub">Só vale para hunts normais. Se você ficou esperando respawn ou AFK, o tempo parado entra como se fosse o seu ritmo.</p>
+    </div>`;
+  const btn = $("calibrar");
+  if (btn) btn.onclick = () => {
+    localStorage.setItem("rook.overheadPrev", $("overhead").value);
+    $("overhead").value = String(novo).replace(".", ",");
     saveInputs(); renderAll();
   };
+  const des = $("desfazer");
+  if (des) des.onclick = desfazerOverhead;
 }
+function desfazerOverhead() {
+  const prev = localStorage.getItem("rook.overheadPrev");
+  $("overhead").value = prev && $("overhead").value.trim() ? prev : "";
+  localStorage.removeItem("rook.overheadPrev");
+  saveInputs(); renderAll();
+}
+document.addEventListener("click", (e) => {
+  if (!e.target.classList.contains("voltar-auto")) return;
+  $("overhead").value = "";
+  localStorage.removeItem("rook.overheadPrev");
+  saveInputs(); renderAll();
+});
 $("analyserTxt").addEventListener("input", (e) => { e.stopPropagation(); renderAnalyser(); });
 $("analyserMin").addEventListener("input", (e) => { e.stopPropagation(); localStorage.setItem("rook.analyserMin", e.target.value); renderAnalyser(); });
 
