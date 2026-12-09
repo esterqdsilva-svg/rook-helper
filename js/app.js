@@ -269,8 +269,8 @@ function renderHunts() {
   $("listaHunts").innerHTML = hunts.map((h, i) => `
     <div class="hunt ${h.on ? "on" : ""}" data-i="${i}">
       <div class="hunt-topo">
-        <input type="checkbox" class="h-on" ${h.on ? "checked" : ""} aria-label="Usar ${h.name}">
-        <div><b>${h.name}</b><small>${h.where || "Hunt personalizada"}</small></div>
+        <input type="checkbox" class="h-on" ${h.on ? "checked" : ""} aria-label="Usar ${esc(h.name)}">
+        <div><b>${esc(h.name)}</b><small>${h.where || "Hunt personalizada"}</small></div>
         ${h.custom ? `<button class="del" title="Apagar">✕</button>` : ""}
       </div>
       <div class="mobs">
@@ -285,6 +285,7 @@ function renderHunts() {
       <div class="travel"><span>Minutos andando por volta (a pé)</span>
         <input type="text" inputmode="decimal" autocomplete="off" min="0" step="0.5" value="${h.travelMin}" class="h-travel" aria-label="Minutos andando">
       </div>
+      ${botaoEnviarHunt(h)}
     </div>`).join("") +
     `<div class="hunt" style="display:flex;align-items:center;justify-content:center">
        <button class="btn mini sec" id="resetHunts" style="margin:0">Restaurar hunts padrão</button>
@@ -325,7 +326,7 @@ function renderRota() {
   ];
   const boostedInRoute = b.boostedName && mobs[b.boostedName];
   $("resultadoRota").innerHTML = `
-    <div class="sub">Rota: ${sel.map(h => h.name).join(" + ")}</div>
+    <div class="sub">Rota: ${sel.map(h => esc(h.name)).join(" + ")}</div>
     <div class="big">${fmt(r.xph)} XP/h</div>
     <div class="sub">com o que você marcou · ${fmt(r.kph)} kills por hora · uma volta leva ${fmt(r.loopSeconds / 60, 1)} min</div>
     ${getPlayer().mount ? `<div class="sub">Montado: ${fmt(travel, 1)} min andando por volta, em vez de ${fmt(travel / travelFactor(getPlayer().level, true), 1)} min a pé.</div>` : ""}
@@ -779,6 +780,7 @@ $("addCustom").addEventListener("click", () => {
 $("analyserTxt").value = localStorage.getItem("rook.analyser") || "";
 $("analyserMin").value = localStorage.getItem("rook.analyserMin") || "";
 ligarHunts();
+ligarSugestoes();
 fillSelects();
 loadInputs();
 renderProfUI();

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rook Helper: calculadora de XP para Rookgaard</title>
   <meta name="description" content="Calculadora de dano, XP por hora, rotas, stamina, boosted creature e chance do Apprentice Sheng para rookstayers.">
-  <link rel="stylesheet" href="css/style.css?v=21">
+  <link rel="stylesheet" href="css/style.css?v=22">
 </head>
 <body>
   <header class="topo">
@@ -98,6 +98,7 @@
         <button class="aba" data-aba="stamina">Stamina</button>
         <button class="aba" data-aba="hoje">Hoje: boosted e bosses</button>
         <button class="aba" data-aba="analyser">Minha hunt</button>
+        <button class="aba" data-aba="sugestoes">Sugestões</button>
         <button class="aba" data-aba="como">Como calculamos</button>
       </nav>
 
@@ -201,6 +202,23 @@
         <div class="card" id="huntsSalvas"></div>
       </section>
 
+      <!-- SUGESTÕES -->
+      <section class="conteudo" id="aba-sugestoes">
+        <p class="dica">Achou um erro, quer uma hunt nova ou teve uma ideia? Escreva aqui.</p>
+        <form class="card" id="formSugestao" style="max-width:560px">
+          <label>Seu nome ou nick <small>(opcional)</small>
+            <input type="text" id="sugNome" maxlength="40" autocomplete="off">
+          </label>
+          <label>Sugestão
+            <textarea id="sugTxt" rows="6" maxlength="2000" placeholder="ex.: na caverna dos trolls nascem 10, e não 8"></textarea>
+          </label>
+          <input type="checkbox" id="sugBot" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
+          <button class="btn" id="sugEnviar">Enviar sugestão</button>
+          <p class="sub" id="sugMsg" aria-live="polite"></p>
+          <p class="aviso">Só quem cuida do site lê. Não mande senha nem dados pessoais.</p>
+        </form>
+      </section>
+
       <!-- COMO -->
       <section class="conteudo" id="aba-como">
         <div class="card texto">
@@ -222,9 +240,10 @@
     </main>
   </div>
 
-  <script src="js/data.js?v=21"></script>
-  <script src="js/calc.js?v=21"></script>
-  <script src="js/analise.js?v=21"></script>
-  <script src="js/app.js?v=21"></script>
+  <script src="js/data.js?v=22"></script>
+  <script src="js/calc.js?v=22"></script>
+  <script src="js/analise.js?v=22"></script>
+  <script src="js/sugestoes.js?v=22"></script>
+  <script src="js/app.js?v=22"></script>
 </body>
 </html>
