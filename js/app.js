@@ -152,7 +152,8 @@ function getBoosts(over = {}) {
 }
 /* Segundos extras por kill. Em branco = automático pelo tipo de arma:
    arco/spear atiram andando (nas hunts da galera sobrou ~0,3 s por kill); corpo a corpo precisa ir até o bicho. */
-const OVERHEAD_AUTO = { distance: 0.5, melee: 6 };
+// Corpo a corpo: 1,4 s em duas hunts reais de katana (08 e 09/12/2026), arredondado.
+const OVERHEAD_AUTO = { distance: 0.5, melee: 1.5 };
 const overheadAuto = () => getPlayer().weapon.type === "distance" ? OVERHEAD_AUTO.distance : OVERHEAD_AUTO.melee;
 const overhead = () => {
   const v = num($("overhead").value);
@@ -200,7 +201,7 @@ function renderPersonagem() {
   $("notaMount").hidden = !(p.mount && !b.premium);
   $("overheadAuto").innerHTML = $("overhead").value.trim()
     ? `Ajustado por você. <button type="button" class="link-btn voltar-auto">Voltar para o automático (${fmt(overheadAuto(), 1)} s)</button>`
-    : (isDist ? `Automático: ${fmt(OVERHEAD_AUTO.distance, 1)} s (arco/spear atiram andando)` : `Automático: ${fmt(OVERHEAD_AUTO.melee)} s (corpo a corpo anda até o bicho)`);
+    : (isDist ? `Automático: ${fmt(OVERHEAD_AUTO.distance, 1)} s (arco/spear atiram andando)` : `Automático: ${fmt(OVERHEAD_AUTO.melee, 1)} s (corpo a corpo anda até o bicho)`);
   const eventos = [b.doubleXp && "Double XP", b.rapid && "Rapid Respawn"].filter(Boolean);
   $("resumoPersonagem").innerHTML = `
     <div><span>Dano médio (attack value)</span><b>${fmt(av)}</b></div>
