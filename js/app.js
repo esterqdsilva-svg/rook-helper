@@ -58,6 +58,13 @@ function loadHunts() {
     if (Array.isArray(s) && s.length) {
       const sk = s.find(h => h.id === "skeletons");
       if (sk && sk.mobs && sk.mobs.Skeleton === 6) sk.mobs.Skeleton = 5; // padrão antigo
+      // Corrige os padrões antigos, só se a pessoa não mexeu neles
+      const antigo = (id, mobs, travel) => {
+        const h = s.find(x => x.id === id), novo = HUNTS.find(x => x.id === id);
+        if (h && +h.travelMin === travel && JSON.stringify(h.mobs) === JSON.stringify(mobs)) { h.mobs = { ...novo.mobs }; h.travelMin = novo.travelMin; }
+      };
+      antigo("minohell", { Minotaur: 9 }, 3);
+      antigo("skeletons", { Skeleton: 5 }, 2);
       // Hunts novas do site aparecem também para quem já tinha a lista salva
       const novas = HUNTS.filter(h => !s.some(x => x.id === h.id)).map(h => ({ ...h, mobs: { ...h.mobs }, on: false }));
       const i = s.findIndex(h => h.custom);

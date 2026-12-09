@@ -120,10 +120,10 @@ const HUNTS = [
   { id: "goblins",   name: "Goblins (Goblin Temple)",        where: "Leste",                     travelMin: 2, mobs: { "Goblin": 7 } },
   { id: "orcs",      name: "Rookgaard Orc Fortress",         where: "Oeste, na fortaleza orc",   travelMin: 3, mobs: { "Orc": 8, "Orc Spearman": 3 } },
   { id: "rotworms",  name: "Caverna dos Rotworms",           where: "Subsolo da wilderness",     travelMin: 2, mobs: { "Rotworm": 6 } },
-  { id: "skeletons", name: "Esqueletos (lado premium)",      where: "Lado premium",              travelMin: 2, mobs: { "Skeleton": 5 } }, // nascem 5 por vez (informado pela galera, 06/12/2026)
+  { id: "skeletons", name: "Esqueletos (lado premium)",      where: "Lado premium",              travelMin: 0, mobs: { "Skeleton": 5 } }, // nascem 5 por vez (informado pela galera, 06/12/2026)
   // Proporção medida em duas hunts reais de 1h; o tempo andando já está nos segundos extras por kill.
   { id: "wolvespa",  name: "Wolves (lado premium)",          where: "Lado premium",              travelMin: 0, mobs: { "Wolf": 12, "Troll": 8, "Snake": 6, "Spider": 3, "Skeleton": 2 } },
-  { id: "minohell",  name: "Minotaur Hell",                  where: "Wilderness, subsolo",       travelMin: 3, mobs: { "Minotaur": 9 } },
+  { id: "minohell",  name: "Minotaur Hell",                  where: "Wilderness, subsolo",       travelMin: 0, mobs: { "Minotaur": 9, "Orc": 4, "Wolf": 5 } }, // 3 andares; proporção das hunts reais, tempo andando já nos segundos extras
 ];
 
 /* Bosses de raid de Rookgaard.
