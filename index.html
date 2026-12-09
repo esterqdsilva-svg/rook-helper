@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rook Helper: calculadora de XP para Rookgaard</title>
   <meta name="description" content="Calculadora de dano, XP por hora, rotas, stamina, boosted creature e chance do Apprentice Sheng para rookstayers.">
-  <link rel="stylesheet" href="css/style.css?v=18">
+  <link rel="stylesheet" href="css/style.css?v=19">
 </head>
 <body>
   <header class="topo">
@@ -181,7 +181,7 @@
 
       <!-- MINHA HUNT -->
       <section class="conteudo" id="aba-analyser">
-        <p class="dica">No Tibia, abra o <b>Hunt Analyser</b>, clique em copiar e cole aqui. O site compara a sua hunt real com a estimativa e pode se ajustar a ela.</p>
+        <p class="dica">No Tibia, abra o <b>Hunt Analyser</b>, clique em copiar e cole aqui. O site analisa a hunt, compara com a estimativa e com as hunts que você salvar.</p>
         <div class="grid2">
           <div class="card">
             <label>Dados do Hunt Analyser
@@ -190,9 +190,15 @@
             <label>Minutos caçando de verdade <small>(opcional: se ficou parado/AFK com o analyser ligado)</small>
               <input type="text" inputmode="decimal" autocomplete="off" id="analyserMin" placeholder="em branco = sessão inteira">
             </label>
+            <label>Salvar para comparar
+              <input type="text" autocomplete="off" id="nomeHunt" maxlength="40" placeholder="ex.: Minha hunt de skeletons">
+            </label>
+            <button class="btn" id="salvarHunt">Salvar esta hunt</button>
+            <p class="sub" id="msgHunt" aria-live="polite"></p>
           </div>
           <div class="card destaque" id="resultadoAnalyser"><p class="sub">Cole os dados ao lado.</p></div>
         </div>
+        <div class="card" id="huntsSalvas"></div>
       </section>
 
       <!-- COMO -->
@@ -216,8 +222,9 @@
     </main>
   </div>
 
-  <script src="js/data.js?v=18"></script>
-  <script src="js/calc.js?v=18"></script>
-  <script src="js/app.js?v=18"></script>
+  <script src="js/data.js?v=19"></script>
+  <script src="js/calc.js?v=19"></script>
+  <script src="js/analise.js?v=19"></script>
+  <script src="js/app.js?v=19"></script>
 </body>
 </html>

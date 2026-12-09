@@ -559,6 +559,7 @@ function parseAnalyser(txt) {
     raw: n(pick(/Raw XP Gain:\s*([\d.,]+)/i)),
     xp: n(pick(/(?:^|\n)\s*XP Gain:\s*([\d.,]+)/i)),
     balance: pick(/Balance:\s*(-?[\d.,]+)/i),
+    saldo: (m => m ? (m[0] === "-" ? -1 : 1) * n(m.replace("-", "")) : null)(pick(/Balance:\s*(-?[\d.,]+)/i)),
     kills,
   };
 }
@@ -566,6 +567,8 @@ function renderAnalyser() {
   const txt = $("analyserTxt").value;
   localStorage.setItem("rook.analyser", txt);
   const out = $("resultadoAnalyser");
+  huntAtual = null;
+  renderSalvas();
   if (!txt.trim()) { out.innerHTML = `<p class="sub">Cole os dados ao lado.</p>`; return; }
   const a = parseAnalyser(txt);
   if (!a.segundos || !a.kills.length) {
@@ -643,12 +646,23 @@ function renderAnalyser() {
       <div class="veredito-titulo">${titulo}</div>
       <ul>${itens.map(([t, txt]) => `<li class="${t}">${txt}</li>`).join("")}</ul>
     </div>`;
+  const mobsH = {};
+  for (const r of conhecidos) mobsH[r.c.name] = (mobsH[r.c.name] || 0) + r.count / horas;
+  huntAtual = { p, conhecidos, rawCalc, horas, segundos: a.segundos, lutando, extra, xp: a.xp, taxa, saldo: a.saldo,
+    rawh: raw / horas, kph: total / horas, mobsH, txt, min: $("analyserMin").value,
+    ritmoOk: totalConh > 0 && extra >= -1, taxaOk: taxa > 0 && Math.abs(taxa - taxaPainel) <= 0.1 };
+  const analise = `
+    <div class="analise">
+      <div class="analise-topo"><b>Análise</b><button class="link-btn" id="copiarAnalise">copiar para o WhatsApp</button></div>
+      <ul>${analisarHunt(huntAtual).map(([t, f]) => `<li><b>${t}:</b> ${f}</li>`).join("")}</ul>
+    </div>`;
   out.innerHTML = `
     <div class="comparando">Comparando com o personagem do painel ao lado: <b>level ${p.level}</b> · <b>${p.weapon.name}</b> · skill ${p.skill} · attack value <b>${fmt(pAv)}</b>${p.weapon.type === "distance" ? ` · distância <b>${p.dist}</b> (${fmt(Math.min(1, distanceHitChance(p.skill, p.dist, p.weapon.hands) + (p.prof.hit || 0) / 100) * 100)}% de acerto)` : ""} · taxa de XP ${fmt(taxaPainel * 100)}%</div>
     <div class="sub">${usouReal ? `Caçando ${fmtHoras(horas)} (sessão do analyser maior)` : `Sessão de ${fmtHoras(horas)}`}</div>
     <div class="big">${fmt(a.xp / horas)} XP/h</div>
     <div class="sub">${fmt(raw / horas)} XP/h bruta${rawTxt} · ${fmt(total / horas)} kills/h${a.balance ? ` · balance ${a.balance}` : ""}</div>
     ${veredito}
+    ${analise}
     <div class="comparativo">
       <div><small>Kills/h reais</small><b>${fmt(total / horas)}</b></div>
       <div><small>Kills/h que o site estima</small><b>${fmt(kphSite)}</b></div>
@@ -657,7 +671,7 @@ function renderAnalyser() {
 
     <div class="tabela-wrap"><table>
       <thead><tr><th>Bicho</th><th>Kills</th><th>Kills/h</th><th>Tempo/kill (site)</th></tr></thead>
-      <tbody>${rows.map(r => `<tr><td>${r.c ? r.c.name : r.nome + (r.zero ? ' <span class="tag est">0 XP</span>' : ' <span class="tag est">fora de Rook</span>')}</td>
+      <tbody>${rows.map(r => `<tr><td>${r.c ? r.c.name : esc(r.nome) + (r.zero ? ' <span class="tag est">0 XP</span>' : ' <span class="tag est">fora de Rook</span>')}</td>
         <td>${fmt(r.count)}</td><td>${fmt(r.count / horas)}</td>
         <td>${r.f && isFinite(r.f.killSeconds) ? fmt(r.f.killSeconds, 1) + " s" : "—"}</td></tr>`).join("")}</tbody>
     </table></div>
@@ -753,6 +767,7 @@ $("addCustom").addEventListener("click", () => {
 /* ---------- início ---------- */
 $("analyserTxt").value = localStorage.getItem("rook.analyser") || "";
 $("analyserMin").value = localStorage.getItem("rook.analyserMin") || "";
+ligarHunts();
 fillSelects();
 loadInputs();
 renderProfUI();
