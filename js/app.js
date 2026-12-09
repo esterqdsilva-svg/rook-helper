@@ -58,6 +58,10 @@ function loadHunts() {
     if (Array.isArray(s) && s.length) {
       const sk = s.find(h => h.id === "skeletons");
       if (sk && sk.mobs && sk.mobs.Skeleton === 6) sk.mobs.Skeleton = 5; // padrão antigo
+      // Hunts novas do site aparecem também para quem já tinha a lista salva
+      const novas = HUNTS.filter(h => !s.some(x => x.id === h.id)).map(h => ({ ...h, mobs: { ...h.mobs }, on: false }));
+      const i = s.findIndex(h => h.custom);
+      s.splice(i < 0 ? s.length : i, 0, ...novas);
       return s;
     }
   } catch (e) { /* ignora */ }
