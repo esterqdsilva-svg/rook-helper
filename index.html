@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rook Helper: calculadora de XP para Rookgaard</title>
   <meta name="description" content="Calculadora de dano, XP por hora, rotas, stamina, boosted creature e chance do Apprentice Sheng para rookstayers.">
-  <link rel="stylesheet" href="css/style.css?v=25">
+  <link rel="stylesheet" href="css/style.css?v=26">
 </head>
 <body>
   <header class="topo">
@@ -206,23 +206,23 @@
         <p class="dica">No Tibia, abra o <b>Hunt Analyser</b>, clique em copiar e cole aqui. O site analisa a hunt, compara com a estimativa e com as hunts que você salvar.</p>
         <div class="grid2">
           <div class="card">
-            <p class="nota" style="margin:0 0 10px">Ao colar, os números da hunt e o personagem do painel são enviados para quem cuida do site, para melhorar as contas. O texto colado não vai inteiro.</p>
             <label>Dados do Hunt Analyser
               <textarea id="analyserTxt" rows="14" placeholder="Session data: From ...&#10;Session: 02:12h&#10;Raw XP Gain: 43,465&#10;XP Gain: 80,212&#10;...&#10;Killed Monsters:&#10;  559x minotaur"></textarea>
             </label>
             <label>Minutos caçando de verdade <small>(opcional: se ficou parado/AFK com o analyser ligado)</small>
               <input type="text" inputmode="decimal" autocomplete="off" id="analyserMin" placeholder="em branco = sessão inteira">
             </label>
-            <label>Salvar para comparar
-              <input type="text" autocomplete="off" id="nomeHunt" maxlength="40" placeholder="ex.: Minha hunt de skeletons">
-            </label>
             <label>Seu nome ou nick <small>(opcional)</small>
               <input type="text" autocomplete="off" id="anNick" maxlength="40">
             </label>
-            <button class="btn" id="salvarHunt">Salvar esta hunt</button>
+            <button class="btn" id="verResultado" style="margin-bottom:16px">Ver resultado</button>
+            <label>Salvar para comparar
+              <input type="text" autocomplete="off" id="nomeHunt" maxlength="40" placeholder="ex.: Minha hunt de skeletons">
+            </label>
+            <button class="btn sec" id="salvarHunt" style="margin-bottom:0">Salvar esta hunt</button>
             <p class="sub" id="msgHunt" aria-live="polite"></p>
           </div>
-          <div class="card destaque" id="resultadoAnalyser"><p class="sub">Cole os dados ao lado.</p></div>
+          <div class="card destaque" id="resultadoAnalyser"><p class="sub">Cole os dados e clique em <b>Ver resultado</b>.</p></div>
         </div>
         <div class="card" id="huntsSalvas"></div>
       </section>
@@ -258,6 +258,7 @@
           <p><b>Boosted creature</b>: 2× XP, 2× loot e respawn 2× mais rápido. <b>Rapid Respawn</b>: 5× mais rápido; junto com o boosted, 7×.</p>
           <p><b>Montaria</b>: +10 de speed (speed base = 109 + level). O tempo andando das hunts é informado a pé e diminui na proporção da speed. Sem PA, só vale o Rented Horse ou montaria comprada no Market.</p>
           <p>Confirme no jogo se o XP Boost está valendo em Rookgaard.</p>
+          <p><b>O que o site recebe</b>: os números das hunts analisadas e o personagem do painel, as hunts criadas e as sugestões. Servem para melhorar as contas.</p>
           <p><b>Dados</b>: TibiaWiki (lido em 06/12/2026) e TibiaData API. As quantidades de bichos por hunt são estimativas. Achou um número errado? Edite <code>js/data.js</code>.</p>
           <p class="aviso">Ferramenta de fã, sem ligação com a CipSoft. Tibia é marca da CipSoft GmbH.</p>
         </div>
@@ -265,10 +266,10 @@
     </main>
   </div>
 
-  <script src="js/data.js?v=25"></script>
-  <script src="js/calc.js?v=25"></script>
-  <script src="js/analise.js?v=25"></script>
-  <script src="js/sugestoes.js?v=25"></script>
-  <script src="js/app.js?v=25"></script>
+  <script src="js/data.js?v=26"></script>
+  <script src="js/calc.js?v=26"></script>
+  <script src="js/analise.js?v=26"></script>
+  <script src="js/sugestoes.js?v=26"></script>
+  <script src="js/app.js?v=26"></script>
 </body>
 </html>

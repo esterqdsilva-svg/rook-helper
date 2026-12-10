@@ -582,6 +582,7 @@ function renderAnalyser() {
   huntAtual = null;
   renderSalvas();
   if (!txt.trim()) { out.innerHTML = `<p class="sub">Cole os dados ao lado.</p>`; return; }
+  if (!resultadoVisto) { out.innerHTML = `<p class="sub">Confira o personagem no painel e clique em <b>Ver resultado</b>.</p>`; return; }
   const a = parseAnalyser(txt);
   if (!a.segundos || !a.kills.length) {
     out.innerHTML = `<p class="nao-mata">Não reconheci os dados. Cole o texto inteiro do Hunt Analyser (precisa ter "Session:" e "Killed Monsters:").</p>`;
@@ -724,7 +725,7 @@ document.addEventListener("click", (e) => {
   localStorage.removeItem("rook.overheadPrev");
   saveInputs(); renderAll();
 });
-$("analyserTxt").addEventListener("input", (e) => { e.stopPropagation(); renderAnalyser(); });
+$("analyserTxt").addEventListener("input", (e) => { e.stopPropagation(); marcarVisto(false); renderAnalyser(); });
 $("analyserMin").addEventListener("input", (e) => { e.stopPropagation(); localStorage.setItem("rook.analyserMin", e.target.value); renderAnalyser(); });
 
 /* ---------- eventos ---------- */
