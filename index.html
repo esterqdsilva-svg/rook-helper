@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rook Helper: calculadora de XP para Rookgaard</title>
   <meta name="description" content="Calculadora de dano, XP por hora, rotas, stamina, boosted creature e chance do Apprentice Sheng para rookstayers.">
-  <link rel="stylesheet" href="css/style.css?v=30">
+  <link rel="stylesheet" href="css/style.css?v=31">
 </head>
 <body>
   <header class="topo">
@@ -166,57 +166,39 @@
 
       <!-- STAMINA -->
       <section class="conteudo" id="aba-stamina">
-        <h2>Quando posso logar?</h2>
+        <h2>Calculadora de stamina</h2>
         <div class="grid2">
           <div class="card">
-            <label>Stamina quando desloguei <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stAtualH" value="30" data-max="42" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stAtualM" value="00" data-max="59" aria-label="minutos"></div></label>
-            <label>Quero chegar em <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stAlvoH" value="42" data-max="42" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stAlvoM" value="00" data-max="59" aria-label="minutos"></div></label>
-            <label>Deslogou (ou vai deslogar)
+            <label>Hora que desloguei <small>(em branco = agora)</small> <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stHoraH" value="" data-max="23" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stHoraM" value="" data-max="59" aria-label="minutos"></div></label>
+            <label>Dia que desloguei
               <select id="stDia">
                 <option value="0">Hoje</option>
                 <option value="1">Ontem</option>
                 <option value="2">Anteontem</option>
               </select>
             </label>
-            <label>Hora que deslogou <small>(em branco = agora)</small> <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stHoraH" value="" data-max="23" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stHoraM" value="" data-max="59" aria-label="minutos"></div></label>
-          </div>
-          <div class="card destaque" id="resultadoStamina"></div>
-        </div>
-        <h2>Se eu logar X horas, com quanto fico?</h2>
-        <div class="grid2">
-          <div class="card">
-            <label><span id="stSimRot">Minha stamina agora</span> <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stSimH" value="42" data-max="42" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stSimM" value="00" data-max="59" aria-label="minutos"></div></label>
-            <label>Vou ficar
-              <select id="stSimModo">
-                <option value="on">Logado, caçando</option>
-                <option value="off">Deslogado, descansando</option>
-              </select>
-            </label>
-            <label id="stComoWrap" hidden>Prefiro preencher
-              <select id="stComo">
-                <option value="tempo">Tempo deslogado</option>
-                <option value="horas">Hora que desloguei e que vou logar</option>
-              </select>
-            </label>
-            <div id="stHorasWrap" hidden>
-              <label>Deslogou (ou vai deslogar)
-                <select id="stSaiDia">
-                  <option value="0">Hoje</option>
-                  <option value="-1">Ontem</option>
-                  <option value="-2">Anteontem</option>
-                </select>
-              </label>
-              <label>Hora que deslogou <small>(em branco = agora)</small> <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stSaiH" value="" data-max="23" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stSaiM" value="" data-max="59" aria-label="minutos"></div></label>
-              <label>Vai logar
-                <select id="stEntDia">
+            <label>Stamina quando desloguei <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stAtualH" value="30" data-max="42" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stAtualM" value="00" data-max="59" aria-label="minutos"></div></label>
+            <div class="st-opcoes" role="radiogroup" aria-label="O que você quer saber?">
+              <label class="check"><input type="radio" name="stOp" id="stOpAlvo" checked> 1) Quero ficar com stamina</label>
+              <div id="stAlvoWrap"><div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stAlvoH" value="42" data-max="42" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stAlvoM" value="00" data-max="59" aria-label="minutos"></div></div>
+              <label class="check"><input type="radio" name="stOp" id="stOpHora"> 2) Quero logar às</label>
+              <div id="stEntWrap">
+                <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stEntH" value="" data-max="23" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stEntM" value="" data-max="59" aria-label="minutos"></div>
+                <select id="stEntDia" aria-label="Dia que vou logar">
                   <option value="0">Hoje</option>
                   <option value="1">Amanhã</option>
                   <option value="2">Depois de amanhã</option>
                 </select>
-              </label>
-              <label>Hora que vai logar <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stEntH" value="" data-max="23" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stEntM" value="" data-max="59" aria-label="minutos"></div></label>
+              </div>
             </div>
-            <label id="stDurWrap">Por quanto tempo <small>(horas : minutos)</small> <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stDurH" value="2" data-max="99" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stDurM" value="00" data-max="59" aria-label="minutos"></div></label>
+          </div>
+          <div class="card destaque" id="resultadoStamina" aria-live="polite"></div>
+        </div>
+        <h2>Se eu caçar X horas, com quanto fico?</h2>
+        <div class="grid2">
+          <div class="card">
+            <label>Minha stamina agora <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stSimH" value="42" data-max="42" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stSimM" value="00" data-max="59" aria-label="minutos"></div></label>
+            <label>Vou caçar por <small>(horas : minutos)</small> <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stDurH" value="2" data-max="99" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stDurM" value="00" data-max="59" aria-label="minutos"></div></label>
           </div>
           <div class="card destaque" id="resultadoStaminaSim"></div>
         </div>
@@ -301,10 +283,10 @@
 
   <a class="btn ir-menu" href="#menu">☰ Menu</a>
 
-  <script src="js/data.js?v=30"></script>
-  <script src="js/calc.js?v=30"></script>
-  <script src="js/analise.js?v=30"></script>
-  <script src="js/sugestoes.js?v=30"></script>
-  <script src="js/app.js?v=30"></script>
+  <script src="js/data.js?v=31"></script>
+  <script src="js/calc.js?v=31"></script>
+  <script src="js/analise.js?v=31"></script>
+  <script src="js/sugestoes.js?v=31"></script>
+  <script src="js/app.js?v=31"></script>
 </body>
 </html>
