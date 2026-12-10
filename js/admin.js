@@ -41,3 +41,6 @@ $("entrar").addEventListener("submit", async (e) => {
     (d.falhas ? ` ${d.falhas} não abriram.` : "");
   $("lista").append(...d.itens.map(cartao));
 });
+
+// Ao sair e apertar "voltar", o navegador poderia mostrar a lista ainda aberta: recarrega e pede a senha.
+window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
