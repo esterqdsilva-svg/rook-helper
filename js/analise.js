@@ -73,7 +73,7 @@ function analisarHunt(h) {
 }
 
 /* ---------- hunts salvas (só neste navegador) ---------- */
-const CAMPOS_CHAR = ["level", "weapon", "skill", "mode", "dist", "atkOverride", "premium", "mount", "stamina", "xpBoost", "doubleXp", "rapid"];
+const CAMPOS_CHAR = ["level", "weapon", "skill", "dist", "atkOverride", "premium", "mount", "stamina", "xpBoost", "doubleXp", "rapid"];
 let salvas = (() => {
   try { const s = JSON.parse(localStorage.getItem("rook.hunts.salvas")); return Array.isArray(s) ? s : []; }
   catch (e) { return []; }
@@ -128,6 +128,7 @@ function abrirSalva(id) {
   if (!s) return;
   for (const [campo, v] of Object.entries(s.char)) {
     const el = $(campo);
+    if (!el) continue; // campo que não existe mais
     if (el.type === "checkbox") el.checked = v; else el.value = v;
   }
   profs[s.char.weapon] = s.prof;
@@ -164,7 +165,7 @@ function textoParaEnviar(h) {
   const quando = h.txt.match(/From ([\d\-]+, [\d:]+) to ([\d\-]+, [\d:]+)/i);
   const bonus = [b.premium && "PA", `stamina ${b.stamina}`, b.xpBoost && "XP Boost", b.doubleXp && "Double XP", b.rapid && "Rapid Respawn", p.mount && "montaria"].filter(Boolean);
   return [
-    `Personagem: level ${p.level}, ${p.weapon.name}, skill ${p.skill}, attack value ${attackValue(p)}${p.atkOverride > 0 ? " (do Cyclopedia)" : " (calculado)"}, proficiência ${p.prof.nivel || 0}, ${p.weapon.type === "distance" ? `distância ${p.dist}` : `modo ${p.mode}`}`,
+    `Personagem: level ${p.level}, ${p.weapon.name}, skill ${p.skill}, attack value ${attackValue(p)}${p.atkOverride > 0 ? " (do Cyclopedia)" : " (calculado)"}, proficiência ${p.prof.nivel || 0}, ${p.weapon.type === "distance" ? `distância ${p.dist}` : "corpo a corpo"}`,
     `Bônus: ${bonus.join(", ")}`,
     `Hunt: ${quando ? `${quando[1]} até ${quando[2]}, ` : ""}${fmt(h.segundos / 60)} min${h.min ? " (tempo informado pela pessoa)" : ""}`,
     `XP: ${fmt(h.xp)} (bruta ${fmt(h.rawh * h.horas)}), ${fmt(h.xp / h.horas)} XP/h, taxa ${fmt(h.taxa * 100)}%${h.saldo === null ? "" : `, saldo ${fmt(h.saldo)}`}`,

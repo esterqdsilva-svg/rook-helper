@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rook Helper: calculadora de XP para Rookgaard</title>
   <meta name="description" content="Calculadora de dano, XP por hora, rotas, stamina, boosted creature e chance do Apprentice Sheng para rookstayers.">
-  <link rel="stylesheet" href="css/style.css?v=28">
+  <link rel="stylesheet" href="css/style.css?v=29">
 </head>
 <body>
   <header class="topo">
@@ -29,13 +29,6 @@
         <select id="weapon"></select>
       </label>
       <label><span id="skillLabel">Skill</span> <input type="text" inputmode="decimal" autocomplete="off" id="skill" min="10" max="150" value="50"></label>
-      <label id="modeWrap">Modo de luta
-        <select id="mode">
-          <option value="ofensivo">Ofensivo</option>
-          <option value="balanceado">Balanceado</option>
-          <option value="defensivo">Defensivo</option>
-        </select>
-      </label>
       <label id="distWrap" hidden>Distância do alvo (quadrados)
         <select id="dist">
           <option value="1">1 (colado)</option>
@@ -92,11 +85,11 @@
     </aside>
 
     <main>
-      <nav class="abas" role="tablist">
+      <nav class="abas" id="menu" role="tablist">
         <button class="aba ativa" data-aba="bichos">Bichos</button>
         <button class="aba" data-aba="rotas">Rotas</button>
         <button class="aba" data-aba="meta">Meta de level</button>
-        <button class="aba" data-aba="stamina">Stamina</button>
+        <button class="aba" data-aba="stamina">Calculadora de stamina</button>
         <button class="aba" data-aba="hoje">Hoje: boosted e bosses</button>
         <button class="aba" data-aba="analyser">Minha hunt</button>
         <button class="aba" data-aba="sugestoes">Sugestões</button>
@@ -173,6 +166,7 @@
 
       <!-- STAMINA -->
       <section class="conteudo" id="aba-stamina">
+        <h2>Quando posso logar?</h2>
         <div class="grid2">
           <div class="card">
             <label>Stamina na hora que deslogou <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stAtualH" value="30" data-max="42" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stAtualM" value="00" data-max="59" aria-label="minutos"></div></label>
@@ -187,6 +181,20 @@
             <label>Hora que deslogou <small>(em branco = agora)</small> <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stHoraH" value="" data-max="23" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stHoraM" value="" data-max="59" aria-label="minutos"></div></label>
           </div>
           <div class="card destaque" id="resultadoStamina"></div>
+        </div>
+        <h2>Se eu logar X horas, com quanto fico?</h2>
+        <div class="grid2">
+          <div class="card">
+            <label>Minha stamina agora <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stSimH" value="42" data-max="42" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stSimM" value="00" data-max="59" aria-label="minutos"></div></label>
+            <label>Vou ficar
+              <select id="stSimModo">
+                <option value="on">Logado, caçando</option>
+                <option value="off">Deslogado, descansando</option>
+              </select>
+            </label>
+            <label>Por quanto tempo <small>(horas : minutos)</small> <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stDurH" value="2" data-max="99" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stDurM" value="00" data-max="59" aria-label="minutos"></div></label>
+          </div>
+          <div class="card destaque" id="resultadoStaminaSim"></div>
         </div>
         <p class="dica">Regras: a stamina só começa a voltar depois de 10 min offline. Até 39h, volta 1 min a cada 3 min offline; de 39h a 42h (verde), 1 min a cada 6 min. Caçando, gasta 1 min por minuto.</p>
       </section>
@@ -249,7 +257,7 @@
       <section class="conteudo" id="aba-como">
         <div class="card texto">
           <h3>Como calculamos</h3>
-          <p><b>Dano médio (attack value)</b>: fórmula da TibiaWiki. Corpo a corpo: <code>level/5 + arma × (skill + 4) / 28</code>; no ofensivo a arma conta 1,2×; no defensivo, 0,6×. Distância: <code>level/5 + 1,2 × ataque × (skill + 4) / 28</code>.</p>
+          <p><b>Dano médio (attack value)</b>: fórmula da TibiaWiki. Corpo a corpo: <code>level/5 + 1,2 × arma × (skill + 4) / 28</code> (o jogo não tem mais modo ofensivo, balanceado e defensivo). Distância: <code>level/5 + 1,2 × ataque × (skill + 4) / 28</code>.</p>
           <p><b>Dano por golpe no bicho</b>: supomos que cada golpe sorteia de 0 até 2× o dano médio (o mínimo e o máximo exatos não são públicos), e a armadura do bicho tira um valor entre <code>arm/2</code> e <code>arm − 1</code>.</p>
           <p><b>Proficiência da arma</b>: perks da TibiaWiki. "+ ataque" (spear, small stone) soma no ataque da arma antes da fórmula. "% da skill como dano extra" soma <code>skill × 4%</code> em cada golpe; o "+3 de dano a 2 quadrados" do arco só conta com o alvo a 2 quadrados; "+1% de acerto" soma na chance de acerto. Crítico, defesa e vida/mana por kill não entram na conta. Se você preencher o attack value do Cyclopedia, ele já inclui os perks de ataque.</p>
           <p><b>Acerto na distância</b>: tabela da TibiaWiki por distância e tipo de arma (até 75% para spear/stone, até 90% para arco).</p>
@@ -267,10 +275,12 @@
     </main>
   </div>
 
-  <script src="js/data.js?v=28"></script>
-  <script src="js/calc.js?v=28"></script>
-  <script src="js/analise.js?v=28"></script>
-  <script src="js/sugestoes.js?v=28"></script>
-  <script src="js/app.js?v=28"></script>
+  <a class="btn ir-menu" href="#menu">☰ Menu</a>
+
+  <script src="js/data.js?v=29"></script>
+  <script src="js/calc.js?v=29"></script>
+  <script src="js/analise.js?v=29"></script>
+  <script src="js/sugestoes.js?v=29"></script>
+  <script src="js/app.js?v=29"></script>
 </body>
 </html>

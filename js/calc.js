@@ -32,7 +32,7 @@ function expForLevel(L) {
 }
 
 /* "Attack value" = dano MÉDIO por golpe contra um alvo sem armadura. */
-function attackValue({ level, skill, weapon, mode, atkOverride, prof }) {
+function attackValue({ level, skill, weapon, atkOverride, prof }) {
   // Se a pessoa informou o attack value do Cyclopedia (Combat Stats), ele já inclui tudo
   // (proficiency, equipamentos etc.) e é mais preciso que a fórmula.
   if (atkOverride > 0) return atkOverride;
@@ -41,10 +41,8 @@ function attackValue({ level, skill, weapon, mode, atkOverride, prof }) {
   if (weapon.type === "distance") {
     return Math.floor((1.2 * W * (skill + 4)) / 28) + B;
   }
-  let w;
-  if (mode === "ofensivo") w = Math.floor((6 / 5) * W);
-  else if (mode === "defensivo") w = Math.ceil((3 / 5) * W);
-  else w = W;
+  // O jogo não tem mais modo de luta: todos atacam com os 20% a mais do antigo ofensivo.
+  const w = Math.floor((6 / 5) * W);
   return B + Math.floor((w * (skill + 4)) / 28);
 }
 
@@ -169,4 +167,14 @@ function staminaOfflineMinutes(from, to) {
   const bonus = Math.max(0, to - Math.max(from, cut));
   mins += normal * 3 + bonus * 6;
   return mins;
+}
+
+/* Stamina depois de "off" minutos deslogado (o inverso da função acima). */
+function staminaDepoisOffline(from, off) {
+  const cut = 39 * 60;
+  let sobra = Math.max(0, off - 10);
+  const normal = Math.min(Math.floor(sobra / 3), Math.max(0, cut - from));
+  sobra -= normal * 3;
+  const ate = from + normal;
+  return ate < cut ? ate : Math.min(42 * 60, ate + Math.floor(sobra / 6));
 }

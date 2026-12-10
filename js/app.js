@@ -25,8 +25,8 @@ let lastRoute = null;         // resultado da rota atual (usado na Meta)
 let lastBest = null;          // melhor bicho (usado na Meta)
 
 /* ---------- salvar / carregar ---------- */
-const SAVE_IDS = ["level", "weapon", "skill", "mode", "dist", "atkOverride", "premium", "mount", "stamina", "xpBoost", "doubleXp", "rapid", "boostedSel", "overhead", "respawn",
-  "showBosses", "metaLevel", "metaPct", "metaAlvo", "metaFonte", "metaManual", "metaHorasDia", "stAtualH", "stAtualM", "stAlvoH", "stAlvoM", "stHoraH", "stHoraM", "stDia"];
+const SAVE_IDS = ["level", "weapon", "skill", "dist", "atkOverride", "premium", "mount", "stamina", "xpBoost", "doubleXp", "rapid", "boostedSel", "overhead", "respawn",
+  "showBosses", "metaLevel", "metaPct", "metaAlvo", "metaFonte", "metaManual", "metaHorasDia", "stAtualH", "stAtualM", "stAlvoH", "stAlvoM", "stHoraH", "stHoraM", "stDia", "stSimH", "stSimM", "stSimModo", "stDurH", "stDurM"];
 
 function saveInputs() {
   const s = {};
@@ -137,7 +137,6 @@ function getPlayer() {
     level: Math.max(1, num($("level").value) || 1),
     skill: Math.max(0, num($("skill").value) || 10),
     weapon,
-    mode: $("mode").value,
     dist: num($("dist").value),
     mount: $("mount").checked,
     atkOverride: num($("atkOverride").value) || 0,
@@ -199,7 +198,6 @@ function refreshBoostedSelect() {
 function renderPersonagem() {
   const p = getPlayer();
   const isDist = p.weapon.type === "distance";
-  $("modeWrap").hidden = isDist;
   $("distWrap").hidden = !isDist;
   const skillNames = { sword: "Sword fighting", club: "Club fighting", axe: "Axe fighting", distance: "Distance fighting" };
   $("skillLabel").textContent = skillNames[p.weapon.type];
@@ -470,6 +468,39 @@ function renderStamina() {
     </div>`;
 }
 
+/* "Se eu logar X horas, com quanto fico?" */
+function renderStaminaSim() {
+  const out = $("resultadoStaminaSim"), a = parseHM(hm("stSim")), dur = hm("stDur");
+  const [h, m] = dur.split(":").map(Number), d = h * 60 + m;
+  if (a == null || !dur || !d) {
+    out.innerHTML = `<p class="sub">Preencha sua stamina e por quanto tempo.</p>`;
+    return;
+  }
+  const hhmm = (x) => `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
+  const linha = (t, v) => `<div class="kv"><span>${t}</span><b>${v}</b></div>`;
+  const on = $("stSimModo").value === "on";
+  const fim = on ? Math.max(0, a - d) : staminaDepoisOffline(a, d);
+  const cor = fim > 39 * 60 ? "verde" : fim < 14 * 60 ? "vermelha" : "normal";
+  let extra = "";
+  if (on) {
+    const entre = (min, max) => Math.max(0, Math.min(a, max) - Math.max(fim, min));
+    const verde = entre(39 * 60, 42 * 60), normal = entre(14 * 60, 39 * 60), vermelha = entre(0, 14 * 60);
+    if (verde) extra += linha("Na stamina verde (+50% se for PA)", fmtHoras(verde / 60));
+    if (normal) extra += linha("Na stamina normal", fmtHoras(normal / 60));
+    if (vermelha) extra += linha("Na vermelha (metade da XP)", fmtHoras(vermelha / 60));
+    extra += linha(`Para voltar a ${hhmm(a)}`, `${fmtHoras(staminaOfflineMinutes(fim, a) / 60)} offline`);
+    if (d > a) extra += `<p class="aviso-vermelho">⚠ Sua stamina acaba antes, depois de ${fmtHoras(a / 60)}.</p>`;
+  } else {
+    extra += linha("Recupera", fmtHoras((fim - a) / 60));
+    if (fim < 42 * 60) extra += linha("Para encher (42:00), falta mais", `${fmtHoras((staminaOfflineMinutes(a, 42 * 60) - d) / 60)} offline`);
+  }
+  out.innerHTML = `
+    <div class="sub">${on ? "Caçando" : "Deslogado"} por ${fmtHoras(d / 60)}, sua stamina vai de ${hhmm(a)} para</div>
+    <div class="big">${hhmm(fim)}</div>
+    <div class="sub">stamina ${cor}</div>
+    <div style="margin-top:12px">${extra}</div>`;
+}
+
 /* ---------- aba hoje ---------- */
 async function loadBoosted() {
   try {
@@ -548,11 +579,16 @@ async function renderBosses() {
 }
 
 /* ---------- abas ---------- */
-document.querySelectorAll(".aba").forEach(btn => btn.addEventListener("click", () => {
+document.querySelectorAll(".aba").forEach(btn => btn.addEventListener("click", (e) => {
   document.querySelectorAll(".aba").forEach(b => b.classList.toggle("ativa", b === btn));
   document.querySelectorAll(".conteudo").forEach(s => s.classList.toggle("ativo", s.id === "aba-" + btn.dataset.aba));
+  document.body.dataset.aba = btn.dataset.aba;
   localStorage.setItem("rook.aba", btn.dataset.aba);
+  // No celular o conteúdo fica abaixo do personagem: leva a pessoa até ele.
+  if (e.isTrusted && matchMedia("(max-width: 900px)").matches) $("aba-" + btn.dataset.aba).scrollIntoView();
 }));
+
+document.querySelector(".ir-menu").addEventListener("click", (e) => { e.preventDefault(); scrollTo(0, 0); });
 
 /* ---------- aba minha hunt (Hunt Analyser) ---------- */
 function parseAnalyser(txt) {
@@ -735,6 +771,7 @@ function renderAll() {
   renderRota();
   renderMeta();
   renderStamina();
+  renderStaminaSim();
   renderAnalyser();
 }
 document.addEventListener("input", (e) => {
