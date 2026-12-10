@@ -26,7 +26,7 @@ let lastBest = null;          // melhor bicho (usado na Meta)
 
 /* ---------- salvar / carregar ---------- */
 const SAVE_IDS = ["level", "weapon", "skill", "dist", "atkOverride", "premium", "mount", "stamina", "xpBoost", "doubleXp", "rapid", "boostedSel", "overhead", "respawn",
-  "showBosses", "metaLevel", "metaPct", "metaAlvo", "metaFonte", "metaManual", "metaHorasDia", "stAtualH", "stAtualM", "stAlvoH", "stAlvoM", "stHoraH", "stHoraM", "stDia", "stSimH", "stSimM", "stSimModo", "stDurH", "stDurM"];
+  "showBosses", "metaLevel", "metaPct", "metaAlvo", "metaFonte", "metaManual", "metaHorasDia", "stAtualH", "stAtualM", "stAlvoH", "stAlvoM", "stHoraH", "stHoraM", "stDia", "stSimH", "stSimM", "stSimModo", "stDurH", "stDurM", "stComo", "stSaiDia", "stSaiH", "stSaiM", "stEntDia", "stEntH", "stEntM"];
 
 function saveInputs() {
   const s = {};
@@ -470,15 +470,32 @@ function renderStamina() {
 
 /* "Se eu logar X horas, com quanto fico?" */
 function renderStaminaSim() {
-  const out = $("resultadoStaminaSim"), a = parseHM(hm("stSim")), dur = hm("stDur");
-  const [h, m] = dur.split(":").map(Number), d = h * 60 + m;
-  if (a == null || !dur || !d) {
-    out.innerHTML = `<p class="sub">Preencha sua stamina e por quanto tempo.</p>`;
-    return;
+  const out = $("resultadoStaminaSim"), a = parseHM(hm("stSim"));
+  const on = $("stSimModo").value === "on", porHora = !on && $("stComo").value === "horas";
+  $("stSimRot").textContent = on ? "Minha stamina agora" : "Stamina quando desloguei";
+  $("stComoWrap").hidden = on;
+  $("stHorasWrap").hidden = !porHora;
+  $("stDurWrap").hidden = porHora;
+  const aviso = (t) => { out.innerHTML = `<p class="sub">${t}</p>`; };
+  let d;
+  if (porHora) {
+    if (a == null || !hm("stEnt")) return aviso("Preencha sua stamina e a hora que vai logar.");
+    const dia = (id, txt) => {
+      const x = new Date(), [h, m] = txt.split(":").map(Number);
+      x.setDate(x.getDate() + +$(id).value);
+      x.setHours(h, m, 0, 0);
+      return x;
+    };
+    const saiu = hm("stSai") ? dia("stSaiDia", hm("stSai")) : new Date(new Date().setSeconds(0, 0));
+    d = Math.round((dia("stEntDia", hm("stEnt")) - saiu) / 60000);
+    if (d <= 0) return aviso("A hora de logar ficou antes da hora que deslogou. Confira os dias (hoje, ontem, amanhã).");
+  } else {
+    const [h, m] = hm("stDur").split(":").map(Number);
+    d = h * 60 + m;
+    if (a == null || !d) return aviso("Preencha sua stamina e por quanto tempo.");
   }
   const hhmm = (x) => `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
   const linha = (t, v) => `<div class="kv"><span>${t}</span><b>${v}</b></div>`;
-  const on = $("stSimModo").value === "on";
   const fim = on ? Math.max(0, a - d) : staminaDepoisOffline(a, d);
   const cor = fim > 39 * 60 ? "verde" : fim < 14 * 60 ? "vermelha" : "normal";
   let extra = "";
@@ -492,10 +509,11 @@ function renderStaminaSim() {
     if (d > a) extra += `<p class="aviso-vermelho">⚠ Sua stamina acaba antes, depois de ${fmtHoras(a / 60)}.</p>`;
   } else {
     extra += linha("Recupera", fmtHoras((fim - a) / 60));
+    if (porHora) extra += linha("Tempo deslogado", fmtHoras(d / 60));
     if (fim < 42 * 60) extra += linha("Para encher (42:00), falta mais", `${fmtHoras((staminaOfflineMinutes(a, 42 * 60) - d) / 60)} offline`);
   }
   out.innerHTML = `
-    <div class="sub">${on ? "Caçando" : "Deslogado"} por ${fmtHoras(d / 60)}, sua stamina vai de ${hhmm(a)} para</div>
+    <div class="sub">${on ? `Caçando por ${fmtHoras(d / 60)}` : porHora ? `Logando ${$("stEntDia").selectedOptions[0].textContent.toLowerCase()} às ${hm("stEnt")}` : `Deslogado por ${fmtHoras(d / 60)}`}, sua stamina vai de ${hhmm(a)} para</div>
     <div class="big">${hhmm(fim)}</div>
     <div class="sub">stamina ${cor}</div>
     <div style="margin-top:12px">${extra}</div>`;
