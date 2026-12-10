@@ -233,12 +233,11 @@ function ligarHunts() {
     $("nomeHunt").value = "";
     const botao = $("salvarHunt");
     botao.disabled = true;
-    $("msgHunt").textContent = `"${nome}" salva. Enviando para o site...`;
+    $("msgHunt").textContent = `"${nome}" salva`;
     try {
       await enviarContato({ tipo: "analyser", hunt: nome, texto, nome: $("anNick").value });
       marcarEnviada(chave);
-      $("msgHunt").textContent = `"${nome}" salva e enviada para o site, valeu!`;
-    } catch (e) { $("msgHunt").textContent = `"${nome}" ficou salva aqui, mas não consegui enviar para o site. Salve de novo para tentar.`; }
+    } catch (e) { /* a hunt já ficou salva no navegador */ }
     botao.disabled = false;
   });
   $("resultadoAnalyser").addEventListener("click", async (e) => {
