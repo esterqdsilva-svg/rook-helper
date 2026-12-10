@@ -26,6 +26,7 @@ async function receber(req, res) {
   const item = { tipo: b.tipo === "hunt" ? "hunt" : "sugestao", nome: corta(b.nome, 40), texto: corta(b.texto, 2000), quando: new Date().toISOString() };
   if (item.tipo === "hunt") {
     item.hunt = corta(b.hunt, 60);
+    item.onde = corta(b.onde, 100);
     item.bichos = corta(b.bichos, 500);
     if (!item.hunt || !item.bichos) return res.status(400).json({ erro: "vazio" });
   } else if (!item.texto) return res.status(400).json({ erro: "vazio" });

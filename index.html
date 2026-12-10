@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rook Helper: calculadora de XP para Rookgaard</title>
   <meta name="description" content="Calculadora de dano, XP por hora, rotas, stamina, boosted creature e chance do Apprentice Sheng para rookstayers.">
-  <link rel="stylesheet" href="css/style.css?v=22">
+  <link rel="stylesheet" href="css/style.css?v=23">
 </head>
 <body>
   <header class="topo">
@@ -125,6 +125,27 @@
         <p class="dica">Marque as hunts da sua rota <b>na lista logo abaixo do resultado</b> (<a href="#listaHunts" class="link-ouro">ir para as hunts ↓</a>). As quantidades são <b>estimativas</b>: ajuste com o que você vê no jogo. Leva em conta o respawn e o tempo andando.</p>
         <div id="resultadoRota" class="card destaque"></div>
         <button id="addCustom" class="btn sec">+ Criar hunt personalizada</button>
+        <form class="card destaque" id="novaHunt" hidden style="max-width:560px">
+          <h2>Criar hunt</h2>
+          <label>Nome da hunt
+            <input type="text" id="nhNome" maxlength="60" autocomplete="off" placeholder="ex.: Trolls da ponte">
+          </label>
+          <label>Onde fica <small>(opcional)</small>
+            <input type="text" id="nhOnde" maxlength="100" autocomplete="off" placeholder="ex.: área PA, perto do barco">
+          </label>
+          <label>Bichos
+            <select id="nhBicho"></select>
+          </label>
+          <div class="mobs" id="nhMobs" style="margin-bottom:12px"></div>
+          <label>Seu nome ou nick <small>(opcional)</small>
+            <input type="text" id="nhNick" maxlength="40" autocomplete="off">
+          </label>
+          <button class="btn" id="nhSalvar">Salvar hunt</button>
+          <button type="button" class="link-btn" id="nhCancelar" style="margin-left:12px">cancelar</button>
+          <p class="sub" id="nhMsg" aria-live="polite"></p>
+          <p class="aviso">Ao salvar, a hunt também é enviada para quem cuida do site, que pode colocar para todo mundo.</p>
+        </form>
+        <p class="sub" id="nhOk" aria-live="polite"></p>
         <div id="listaHunts" class="hunts"></div>
       </section>
 
@@ -240,10 +261,10 @@
     </main>
   </div>
 
-  <script src="js/data.js?v=22"></script>
-  <script src="js/calc.js?v=22"></script>
-  <script src="js/analise.js?v=22"></script>
-  <script src="js/sugestoes.js?v=22"></script>
-  <script src="js/app.js?v=22"></script>
+  <script src="js/data.js?v=23"></script>
+  <script src="js/calc.js?v=23"></script>
+  <script src="js/analise.js?v=23"></script>
+  <script src="js/sugestoes.js?v=23"></script>
+  <script src="js/app.js?v=23"></script>
 </body>
 </html>

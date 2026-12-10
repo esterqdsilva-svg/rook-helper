@@ -270,7 +270,7 @@ function renderHunts() {
     <div class="hunt ${h.on ? "on" : ""}" data-i="${i}">
       <div class="hunt-topo">
         <input type="checkbox" class="h-on" ${h.on ? "checked" : ""} aria-label="Usar ${esc(h.name)}">
-        <div><b>${esc(h.name)}</b><small>${h.where || "Hunt personalizada"}</small></div>
+        <div><b>${esc(h.name)}</b><small>${esc(h.where || "Hunt personalizada")}</small></div>
         ${h.custom ? `<button class="del" title="Apagar">✕</button>` : ""}
       </div>
       <div class="mobs">
@@ -306,7 +306,7 @@ function renderRota() {
   const sel = hunts.filter(h => h.on);
   if (!sel.length) {
     lastRoute = null;
-    $("resultadoRota").innerHTML = `<p class="sub">Marque pelo menos uma hunt acima.</p>`;
+    $("resultadoRota").innerHTML = `<p class="sub">Marque pelo menos uma hunt abaixo.</p>`;
     return;
   }
   const b = getBoosts();
@@ -769,13 +769,6 @@ $("listaHunts").addEventListener("click", (e) => {
   } else return;
   saveHunts(); renderHunts(); renderRota(); renderMeta();
 });
-$("addCustom").addEventListener("click", () => {
-  const name = prompt("Nome da hunt:", "Minha hunt");
-  if (!name) return;
-  hunts.push({ id: "c" + Date.now(), name, where: "", travelMin: 1, mobs: {}, on: true, custom: true });
-  saveHunts(); renderHunts(); renderRota();
-});
-
 /* ---------- início ---------- */
 $("analyserTxt").value = localStorage.getItem("rook.analyser") || "";
 $("analyserMin").value = localStorage.getItem("rook.analyserMin") || "";

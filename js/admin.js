@@ -11,7 +11,8 @@ function el(tag, classe, texto) {
 function cartao(i) {
   const c = el("div", "card");
   c.append(el("b", "", i.tipo === "hunt" ? `Hunt: ${i.hunt}` : "Sugestão"));
-  const t = el("p", "", i.tipo === "hunt" ? i.bichos : i.texto);
+  const t = el("p", "", i.tipo === "hunt" ? i.bichos + (i.onde ? `
+Onde: ${i.onde}` : "") : i.texto);
   t.style.whiteSpace = "pre-wrap";
   t.style.overflowWrap = "anywhere";
   c.append(t, el("p", "sub", `${i.nome || "sem nome"} · ${new Date(i.quando).toLocaleString("pt-BR")}`));
