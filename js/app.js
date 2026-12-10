@@ -26,7 +26,7 @@ let lastBest = null;          // melhor bicho (usado na Meta)
 
 /* ---------- salvar / carregar ---------- */
 const SAVE_IDS = ["level", "weapon", "skill", "dist", "atkOverride", "premium", "mount", "stamina", "xpBoost", "doubleXp", "rapid", "boostedSel", "overhead", "respawn",
-  "showBosses", "metaLevel", "metaPct", "metaAlvo", "metaFonte", "metaManual", "metaHorasDia", "stAtualH", "stAtualM", "stAlvoH", "stAlvoM", "stHoraH", "stHoraM", "stDia", "stOpAlvo", "stOpHora", "stSimH", "stSimM", "stDurH", "stDurM", "stEntDia", "stEntH", "stEntM"];
+  "showBosses", "metaLevel", "metaPct", "metaAlvo", "metaFonte", "metaManual", "metaHorasDia", "stAtualH", "stAtualM", "stAlvoH", "stAlvoM", "stHoraH", "stHoraM", "stDia", "stOpAlvo", "stOpHora", "stEntDia", "stEntH", "stEntM"];
 
 function saveInputs() {
   const s = {};
@@ -496,32 +496,6 @@ for (const [wrap, op, campo] of [["stAlvoWrap", "stOpAlvo", "stAlvoH"], ["stEntW
   });
 }
 
-/* "Se eu caçar X horas, com quanto fico?" */
-function renderStaminaSim() {
-  const out = $("resultadoStaminaSim"), a = parseHM(hm("stSim"));
-  const [h, m] = hm("stDur").split(":").map(Number), d = h * 60 + m;
-  if (a == null || !d) {
-    out.innerHTML = `<p class="sub">Preencha sua stamina e por quanto tempo.</p>`;
-    return;
-  }
-  const linha = (t, v) => `<div class="kv"><span>${t}</span><b>${v}</b></div>`;
-  const fim = Math.max(0, a - d);
-  const cor = fim > 39 * 60 ? "verde" : fim < 14 * 60 ? "vermelha" : "normal";
-  const entre = (min, max) => Math.max(0, Math.min(a, max) - Math.max(fim, min));
-  const verde = entre(39 * 60, 42 * 60), normal = entre(14 * 60, 39 * 60), vermelha = entre(0, 14 * 60);
-  let extra = "";
-  if (verde) extra += linha("Na stamina verde (+50% se for PA)", fmtHoras(verde / 60));
-  if (normal) extra += linha("Na stamina normal", fmtHoras(normal / 60));
-  if (vermelha) extra += linha("Na vermelha (metade da XP)", fmtHoras(vermelha / 60));
-  extra += linha(`Para voltar a ${hhmm(a)}`, `${fmtHoras(staminaOfflineMinutes(fim, a) / 60)} offline`);
-  if (d > a) extra += `<p class="aviso-vermelho">⚠ Sua stamina acaba antes, depois de ${fmtHoras(a / 60)}.</p>`;
-  out.innerHTML = `
-    <div class="sub">Caçando por ${fmtHoras(d / 60)}, sua stamina vai de ${hhmm(a)} para</div>
-    <div class="big">${hhmm(fim)}</div>
-    <div class="sub">stamina ${cor}</div>
-    <div style="margin-top:12px">${extra}</div>`;
-}
-
 /* ---------- aba hoje ---------- */
 async function loadBoosted() {
   try {
@@ -792,7 +766,6 @@ function renderAll() {
   renderRota();
   renderMeta();
   renderStamina();
-  renderStaminaSim();
   renderAnalyser();
 }
 document.addEventListener("input", (e) => {
