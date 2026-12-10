@@ -1,6 +1,6 @@
 /* =====================================================================
    ANÁLISE AUTOMÁTICA DA HUNT E HUNTS SALVAS (aba Minha hunt)
-   Tudo por regras e contas, no navegador de quem usa: nada é enviado.
+   Contas feitas no navegador. Ao salvar, um resumo vai para quem cuida do site.
    ===================================================================== */
 const esc = (s) => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 
@@ -146,7 +146,7 @@ function renderSalvas() {
   if (!salvas.length) { el.innerHTML = `<h3>Hunts salvas</h3><p class="sub">Nenhuma ainda. Analise uma hunt, dê um nome e salve para comparar.</p>`; return; }
   const lista = [...salvas].sort((a, z) => z.rawh - a.rawh);
   el.innerHTML = `<h3>Hunts salvas</h3>
-    <p class="sub">Da melhor para a pior em XP bruta, que não conta boost e por isso é a comparação justa. Ficam só neste navegador.</p>
+    <p class="sub">Da melhor para a pior em XP bruta, que não conta boost e por isso é a comparação justa. A tabela fica só neste navegador.</p>
     <div class="tabela-wrap"><table>
       <thead><tr><th>Hunt</th><th>XP bruta/h</th><th>XP/h</th><th>Taxa</th><th>Kills/h</th><th>Saldo/h</th><th></th></tr></thead>
       <tbody>${lista.map((s, i) => `<tr class="${i === 0 ? "top1" : ""}"><td>${esc(s.nome)}</td>
@@ -156,6 +156,21 @@ function renderSalvas() {
     </table></div>
     <p class="sub">"Abrir" traz a hunt de volta e preenche o painel com o personagem dela.</p>`;
 }
+/* O que vai para quem cuida do site: só números da hunt e do personagem,
+   nunca o texto colado inteiro (pode ter vindo junto com conversa de WhatsApp). */
+function textoParaEnviar(h) {
+  const p = h.p, b = getBoosts(), a = parseAnalyser(h.txt);
+  const quando = h.txt.match(/From ([\d\-]+, [\d:]+) to ([\d\-]+, [\d:]+)/i);
+  const bonus = [b.premium && "PA", `stamina ${b.stamina}`, b.xpBoost && "XP Boost", b.doubleXp && "Double XP", b.rapid && "Rapid Respawn", p.mount && "montaria"].filter(Boolean);
+  return [
+    `Personagem: level ${p.level}, ${p.weapon.name}, skill ${p.skill}, attack value ${attackValue(p)}${p.atkOverride > 0 ? " (do Cyclopedia)" : " (calculado)"}, proficiência ${p.prof.nivel || 0}, ${p.weapon.type === "distance" ? `distância ${p.dist}` : `modo ${p.mode}`}`,
+    `Bônus: ${bonus.join(", ")}`,
+    `Hunt: ${quando ? `${quando[1]} até ${quando[2]}, ` : ""}${fmt(h.segundos / 60)} min${h.min ? " (tempo informado pela pessoa)" : ""}`,
+    `XP: ${fmt(h.xp)} (bruta ${fmt(h.rawh * h.horas)}), ${fmt(h.xp / h.horas)} XP/h, taxa ${fmt(h.taxa * 100)}%${h.saldo === null ? "" : `, saldo ${fmt(h.saldo)}`}`,
+    `Kills: ${a.kills.map(k => `${k.count} ${k.nome}`).join(", ")}`,
+  ].join("\n");
+}
+
 /* Texto pronto para mandar no WhatsApp */
 function textoDaAnalise() {
   const limpo = (el) => el.textContent.replace(/\s+/g, " ").trim();
@@ -176,13 +191,21 @@ function ligarHunts() {
       gravarSalvas();
     }
   });
-  $("salvarHunt").addEventListener("click", () => {
+  $("salvarHunt").addEventListener("click", async () => {
     const nome = $("nomeHunt").value.trim();
     if (!huntAtual) { $("msgHunt").textContent = "Cole uma hunt válida primeiro."; return; }
     if (!nome) { $("msgHunt").textContent = "Dê um nome para a hunt."; $("nomeHunt").focus(); return; }
+    const texto = textoParaEnviar(huntAtual);
     salvarHunt(nome);
     $("nomeHunt").value = "";
-    $("msgHunt").textContent = `"${nome}" salva.`;
+    const botao = $("salvarHunt");
+    botao.disabled = true;
+    $("msgHunt").textContent = `"${nome}" salva. Enviando para o site...`;
+    try {
+      await enviarContato({ tipo: "analyser", hunt: nome, texto, nome: $("anNick").value });
+      $("msgHunt").textContent = `"${nome}" salva e enviada para o site, valeu!`;
+    } catch (e) { $("msgHunt").textContent = `"${nome}" ficou salva aqui, mas não consegui enviar para o site. Salve de novo para tentar.`; }
+    botao.disabled = false;
   });
   $("resultadoAnalyser").addEventListener("click", async (e) => {
     if (e.target.id !== "copiarAnalise") return;

@@ -10,7 +10,7 @@ function el(tag, classe, texto) {
 }
 function cartao(i) {
   const c = el("div", "card");
-  c.append(el("b", "", i.tipo === "hunt" ? `Hunt: ${i.hunt}` : "Sugestão"));
+  c.append(el("b", "", i.tipo === "hunt" ? `Hunt nova: ${i.hunt}` : i.tipo === "analyser" ? `Analyser: ${i.hunt}` : "Sugestão"));
   const t = el("p", "", i.tipo === "hunt" ? i.bichos + (i.onde ? `
 Onde: ${i.onde}` : "") : i.texto);
   t.style.whiteSpace = "pre-wrap";

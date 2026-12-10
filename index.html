@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rook Helper: calculadora de XP para Rookgaard</title>
   <meta name="description" content="Calculadora de dano, XP por hora, rotas, stamina, boosted creature e chance do Apprentice Sheng para rookstayers.">
-  <link rel="stylesheet" href="css/style.css?v=23">
+  <link rel="stylesheet" href="css/style.css?v=24">
 </head>
 <body>
   <header class="topo">
@@ -215,8 +215,12 @@
             <label>Salvar para comparar
               <input type="text" autocomplete="off" id="nomeHunt" maxlength="40" placeholder="ex.: Minha hunt de skeletons">
             </label>
+            <label>Seu nome ou nick <small>(opcional)</small>
+              <input type="text" autocomplete="off" id="anNick" maxlength="40">
+            </label>
             <button class="btn" id="salvarHunt">Salvar esta hunt</button>
             <p class="sub" id="msgHunt" aria-live="polite"></p>
+            <p class="aviso">Ao salvar, o resultado da hunt e o personagem do painel também são enviados para quem cuida do site, para melhorar as contas.</p>
           </div>
           <div class="card destaque" id="resultadoAnalyser"><p class="sub">Cole os dados ao lado.</p></div>
         </div>
@@ -261,10 +265,10 @@
     </main>
   </div>
 
-  <script src="js/data.js?v=23"></script>
-  <script src="js/calc.js?v=23"></script>
-  <script src="js/analise.js?v=23"></script>
-  <script src="js/sugestoes.js?v=23"></script>
-  <script src="js/app.js?v=23"></script>
+  <script src="js/data.js?v=24"></script>
+  <script src="js/calc.js?v=24"></script>
+  <script src="js/analise.js?v=24"></script>
+  <script src="js/sugestoes.js?v=24"></script>
+  <script src="js/app.js?v=24"></script>
 </body>
 </html>

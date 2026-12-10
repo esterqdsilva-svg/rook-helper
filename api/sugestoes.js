@@ -23,12 +23,15 @@ async function receber(req, res) {
   if (!origem || origem.replace(/^https?:\/\//, "") !== req.headers.host) return res.status(403).json({ erro: "origem" });
   const b = req.body && typeof req.body === "object" ? req.body : {};
   if (b.bot) return res.status(200).json({ ok: true }); // robô: finge que deu certo
-  const item = { tipo: b.tipo === "hunt" ? "hunt" : "sugestao", nome: corta(b.nome, 40), texto: corta(b.texto, 2000), quando: new Date().toISOString() };
+  const item = { tipo: ["hunt", "analyser"].includes(b.tipo) ? b.tipo : "sugestao", nome: corta(b.nome, 40), texto: corta(b.texto, 2000), quando: new Date().toISOString() };
   if (item.tipo === "hunt") {
     item.hunt = corta(b.hunt, 60);
     item.onde = corta(b.onde, 100);
     item.bichos = corta(b.bichos, 500);
     if (!item.hunt || !item.bichos) return res.status(400).json({ erro: "vazio" });
+  } else if (item.tipo === "analyser") {
+    item.hunt = corta(b.hunt, 60);
+    if (!item.hunt || !item.texto) return res.status(400).json({ erro: "vazio" });
   } else if (!item.texto) return res.status(400).json({ erro: "vazio" });
   await put(`${PASTA}${item.quando}.json`, JSON.stringify(item), { access: "private", addRandomSuffix: true, contentType: "application/json" });
   return res.status(200).json({ ok: true });
