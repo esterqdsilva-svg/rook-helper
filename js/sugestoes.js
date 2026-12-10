@@ -5,7 +5,7 @@
 async function enviarContato(dados) {
   let r;
   try {
-    r = await fetch("/api/sugestoes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(dados) });
+    r = await fetch("/api/sugestoes", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(dados) });
   } catch (e) { throw new Error("Não consegui enviar. Confira sua internet e tente de novo."); }
   if (!r.ok) throw new Error("Não consegui enviar agora. Tente de novo mais tarde.");
 }

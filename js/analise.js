@@ -1,6 +1,6 @@
 /* =====================================================================
    ANÁLISE AUTOMÁTICA DA HUNT E HUNTS SALVAS (aba Minha hunt)
-   Contas feitas no navegador. Ao salvar, um resumo vai para quem cuida do site.
+   Contas feitas no navegador. Um resumo da hunt vai para quem cuida do site (avisado na tela).
    ===================================================================== */
 const esc = (s) => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 
@@ -179,8 +179,44 @@ function textoDaAnalise() {
     limpo(out.querySelector(".veredito-titulo")),
     ...[...out.querySelectorAll(".veredito li, .analise li")].map(li => "- " + limpo(li))].join("\n");
 }
+/* ---------- envio automático: quem cola e olha o resultado ----------
+   Espera a pessoa parar de mexer (dá tempo de acertar o painel) e manda uma vez por hunt.
+   Avisado na tela, acima da caixa de colar. */
+const ESPERA_ENVIO = 20000;
+let envioPendente = false, envioTimer = null;
+const chaveHunt = (h) => ((h.txt.match(/From [^\n]+/i) || [""])[0] + "|" + h.xp + "|" + h.conhecidos.map(r => r.count + r.nome).join());
+function huntsEnviadas() {
+  try { const s = JSON.parse(localStorage.getItem("rook.hunts.enviadas")); return Array.isArray(s) ? s : []; }
+  catch (e) { return []; }
+}
+function marcarEnviada(chave) {
+  localStorage.setItem("rook.hunts.enviadas", JSON.stringify([...huntsEnviadas(), chave].slice(-50)));
+}
+async function enviarOlhada() {
+  clearTimeout(envioTimer);
+  if (!envioPendente || !huntAtual) return;
+  envioPendente = false;
+  const chave = chaveHunt(huntAtual);
+  if (huntsEnviadas().includes(chave)) return;
+  try {
+    await enviarContato({ tipo: "analyser", hunt: "sem nome (só olhou o resultado)", texto: textoParaEnviar(huntAtual), nome: $("anNick").value });
+    marcarEnviada(chave);
+  } catch (e) { envioPendente = true; } // tenta de novo na próxima mexida
+}
+function ligarEnvioAutomatico() {
+  // Na captura, porque a caixa de colar não deixa o evento subir
+  document.addEventListener("input", (e) => {
+    if (e.target.id === "analyserTxt") envioPendente = true;
+    if (!envioPendente) return;
+    clearTimeout(envioTimer);
+    envioTimer = setTimeout(enviarOlhada, ESPERA_ENVIO);
+  }, true);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) enviarOlhada(); });
+}
+
 /* Chamado pelo app.js, que carrega depois deste arquivo. */
 function ligarHunts() {
+  ligarEnvioAutomatico();
   $("huntsSalvas").addEventListener("click", (e) => {
     const id = +e.target.dataset.id;
     if (e.target.classList.contains("abrir-salva")) abrirSalva(id);
@@ -195,7 +231,8 @@ function ligarHunts() {
     const nome = $("nomeHunt").value.trim();
     if (!huntAtual) { $("msgHunt").textContent = "Cole uma hunt válida primeiro."; return; }
     if (!nome) { $("msgHunt").textContent = "Dê um nome para a hunt."; $("nomeHunt").focus(); return; }
-    const texto = textoParaEnviar(huntAtual);
+    const texto = textoParaEnviar(huntAtual), chave = chaveHunt(huntAtual);
+    envioPendente = false; // vai agora, com nome
     salvarHunt(nome);
     $("nomeHunt").value = "";
     const botao = $("salvarHunt");
@@ -203,6 +240,7 @@ function ligarHunts() {
     $("msgHunt").textContent = `"${nome}" salva. Enviando para o site...`;
     try {
       await enviarContato({ tipo: "analyser", hunt: nome, texto, nome: $("anNick").value });
+      marcarEnviada(chave);
       $("msgHunt").textContent = `"${nome}" salva e enviada para o site, valeu!`;
     } catch (e) { $("msgHunt").textContent = `"${nome}" ficou salva aqui, mas não consegui enviar para o site. Salve de novo para tentar.`; }
     botao.disabled = false;
