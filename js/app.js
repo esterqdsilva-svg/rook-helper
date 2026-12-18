@@ -26,7 +26,7 @@ let lastBest = null;          // melhor bicho (usado na Meta)
 
 /* ---------- salvar / carregar ---------- */
 const SAVE_IDS = ["level", "weapon", "skill", "dist", "atkOverride", "premium", "mount", "stamina", "xpBoost", "doubleXp", "rapid", "boostedSel", "overhead", "respawn",
-  "showBosses", "metaLevel", "metaPct", "metaAlvo", "metaFonte", "metaManual", "metaHorasDia", "stAtualH", "stAtualM", "stAlvoH", "stAlvoM", "stHoraH", "stHoraM", "stDia", "stOpAlvo", "stOpHora", "stEntDia", "stEntH", "stEntM"];
+  "showBosses", "metaLevel", "metaFalta", "metaAlvo", "metaFonte", "metaManual", "metaHorasDia", "stAtualH", "stAtualM", "stAlvoH", "stAlvoM", "stHoraH", "stHoraM", "stDia", "stOpAlvo", "stOpHora", "stEntDia", "stEntH", "stEntM"];
 
 function saveInputs() {
   const s = {};
@@ -344,9 +344,11 @@ function renderRota() {
 function renderMeta() {
   $("metaManualWrap").hidden = $("metaFonte").value !== "manual";
   const L = Math.max(1, num($("metaLevel").value) || 1);
-  const pct = Math.min(99.99, Math.max(0, num($("metaPct").value) || 0)) / 100;
+  // % que FALTA para o próximo level, como o jogo mostra. Em branco = 100% (acabou de upar).
+  const faltaTxt = $("metaFalta").value.trim();
+  const pctFalta = Math.min(100, Math.max(0, faltaTxt ? num(faltaTxt) || 0 : 100)) / 100;
   const T = Math.max(L + 1, num($("metaAlvo").value) || L + 1);
-  const atual = expForLevel(L) + pct * (expForLevel(L + 1) - expForLevel(L));
+  const atual = expForLevel(L + 1) - pctFalta * (expForLevel(L + 1) - expForLevel(L));
   const falta = expForLevel(T) - atual;
   let xph = 0, fonte = "";
   const f = $("metaFonte").value;
@@ -371,7 +373,7 @@ function renderMeta() {
     notaVerde = `<p class="sub">Contando 3h de stamina verde (${fmt(xph)} XP/h) e o resto a ${fmt(xphNormal)} XP/h.</p>`;
   }
   $("resultadoMeta").innerHTML = `
-    <div class="sub">Do level ${L} (${fmt(pct * 100)}%) até o level ${T}</div>
+    <div class="sub">Do level ${L} (faltando ${fmt(pctFalta * 100)}% para o ${L + 1}) até o level ${T}</div>
     <div class="big">${fmtHoras(horas)}</div>
     <div class="sub">de hunt, ou cerca de <b>${fmt(Math.ceil(horas / hpd))} dia(s)</b> caçando ${fmt(hpd, 1)}h por dia</div>
     <div style="margin-top:12px">
