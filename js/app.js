@@ -476,10 +476,10 @@ function renderStamina() {
     const t = parseHM(hm("stAlvo"));
     if (t == null) return aviso("Preencha com quanto de stamina quer ficar.");
     const off = staminaOfflineMinutes(a, t);
-    if (!off) return aviso(`Você já deslogou com ${hhmm(a)} de stamina. Pode logar quando quiser.`);
+    if (!off) return aviso(`Deslogando com ${hhmm(a)} de stamina, você já tem isso. Pode logar quando quiser.`);
     const volta = new Date(saida.getTime() + off * 60000), falta = (volta - agora) / 60000;
     topo = `
-    <div class="sub">${falta > 0 ? "Ficará" : "Ficou"} com stamina ${hhmm(t)} às</div>
+    <div class="sub">${falta > 0 ? "Vai ficar" : "Ficou"} com stamina ${hhmm(t)} às</div>
     <div class="big">${horaTxt(volta)}</div>
     <div class="sub">${nomeDia(volta)}${falta > 0 ? "" : " · já pode logar!"}</div>`;
     if (falta > 0) extra = linha("Faltam", fmtHoras(falta / 60));

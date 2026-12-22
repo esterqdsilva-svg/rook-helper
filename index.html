@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rook Helper: calculadora de XP para Rookgaard</title>
   <meta name="description" content="Calculadora de dano, XP por hora, rotas, stamina, boosted creature e chance do Apprentice Sheng para rookstayers.">
-  <link rel="stylesheet" href="css/style.css?v=33">
+  <link rel="stylesheet" href="css/style.css?v=34">
 </head>
 <body>
   <header class="topo">
@@ -169,15 +169,17 @@
         <h2>Calculadora de stamina</h2>
         <div class="grid2">
           <div class="card">
-            <label>Hora que desloguei <small>(em branco = agora)</small> <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stHoraH" value="" data-max="23" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stHoraM" value="" data-max="59" aria-label="minutos"></div></label>
-            <label>Dia que desloguei
+            <label>Hora que desloguei <small>(ou vou deslogar; em branco = agora)</small> <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stHoraH" value="" data-max="23" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stHoraM" value="" data-max="59" aria-label="minutos"></div></label>
+            <label>Dia que desloguei <small>(ou vou deslogar)</small>
               <select id="stDia">
-                <option value="0">Hoje</option>
-                <option value="1">Ontem</option>
                 <option value="2">Anteontem</option>
+                <option value="1">Ontem</option>
+                <option value="0">Hoje</option>
+                <option value="-1">Amanhã</option>
+                <option value="-2">Depois de amanhã</option>
               </select>
             </label>
-            <label>Stamina quando desloguei <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stAtualH" value="30" data-max="42" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stAtualM" value="00" data-max="59" aria-label="minutos"></div></label>
+            <label>Stamina quando desloguei <small>(ou vou deslogar)</small> <div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stAtualH" value="30" data-max="42" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stAtualM" value="00" data-max="59" aria-label="minutos"></div></label>
             <div class="st-opcoes" role="radiogroup" aria-label="O que você quer saber?">
               <label class="check"><input type="radio" name="stOp" id="stOpAlvo" checked> 1) Quero ficar com stamina</label>
               <div id="stAlvoWrap"><div class="hm"><input type="text" inputmode="decimal" autocomplete="off" id="stAlvoH" value="42" data-max="42" aria-label="horas"><span>:</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="2" id="stAlvoM" value="00" data-max="59" aria-label="minutos"></div></div>
@@ -188,6 +190,8 @@
                   <option value="0">Hoje</option>
                   <option value="1">Amanhã</option>
                   <option value="2">Depois de amanhã</option>
+                  <option value="3">Daqui a 3 dias</option>
+                  <option value="4">Daqui a 4 dias</option>
                 </select>
               </div>
             </div>
@@ -275,10 +279,10 @@
 
   <a class="btn ir-menu" href="#menu">☰ Menu</a>
 
-  <script src="js/data.js?v=33"></script>
-  <script src="js/calc.js?v=33"></script>
-  <script src="js/analise.js?v=33"></script>
-  <script src="js/sugestoes.js?v=33"></script>
-  <script src="js/app.js?v=33"></script>
+  <script src="js/data.js?v=34"></script>
+  <script src="js/calc.js?v=34"></script>
+  <script src="js/analise.js?v=34"></script>
+  <script src="js/sugestoes.js?v=34"></script>
+  <script src="js/app.js?v=34"></script>
 </body>
 </html>
