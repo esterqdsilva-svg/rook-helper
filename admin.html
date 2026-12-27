@@ -6,10 +6,33 @@
   <meta name="robots" content="noindex">
   <title>Admin: Rook Helper</title>
   <link rel="stylesheet" href="css/style.css?v=34">
+  <style>
+    main { max-width: 1400px; margin: 0 auto; padding: 20px 24px; }
+    #entrar, #sugestoes { max-width: 760px; }
+    .linha { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; margin-bottom: 12px; }
+    .linha .sub, .linha h2, .linha .abas { margin: 0; }
+    .vigia td, .vigia th { vertical-align: top; }
+    .vigia th small { display: block; font-weight: 400; }
+    .vigia .horas { text-align: left; white-space: normal; width: 40%; color: var(--suave); font-size: .85rem; }
+    .vigia .horas span { display: inline-block; white-space: nowrap; margin-right: 10px; }
+    .vigia td.forte { color: var(--ouro2); font-weight: 700; }
+    @media (max-width: 760px) {
+      main { padding: 14px; }
+      main .abas { margin-bottom: 14px; }
+      /* No celular cada char vira um quadro, para nada ficar escondido para o lado */
+      .vigia, .vigia tbody { display: block; }
+      .vigia thead { display: none; }
+      .vigia tr { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px 10px; padding: 12px; }
+      .vigia td { display: block; padding: 0; text-align: left; }
+      .vigia td::before { content: attr(data-nome); display: block; color: var(--suave); font-size: .72rem; font-weight: 400; }
+      .vigia td:first-child { grid-column: span 2; font-weight: 650; }
+      .vigia .horas { grid-column: 1 / -1; width: auto; }
+    }
+  </style>
 </head>
 <body>
   <header class="topo"><div class="marca"><div><h1>Admin</h1><p>Só para quem cuida do Rook Helper</p></div></div><a class="btn sec mini btn-topo" href="./">Sair para o site</a></header>
-  <main style="max-width:1000px;margin:0 auto;padding:20px">
+  <main>
     <form class="card" id="entrar">
       <label>Senha
         <input type="password" id="senha" autocomplete="current-password" required>
@@ -17,10 +40,18 @@
       <button class="btn">Entrar</button>
     </form>
     <p class="sub" id="msg" aria-live="polite"></p>
-    <section id="vigia" hidden></section>
-    <h2 id="tit-lista" hidden>Sugestões</h2>
-    <div id="lista"></div>
+    <div id="dentro" hidden>
+      <nav class="abas">
+        <button type="button" class="aba" data-pagina="vigia">Vigia</button>
+        <button type="button" class="aba" data-pagina="sugestoes">Sugestões</button>
+      </nav>
+      <section id="vigia"></section>
+      <section id="sugestoes">
+        <p class="sub" id="conta"></p>
+        <div id="lista"></div>
+      </section>
+    </div>
   </main>
-  <script src="js/admin.js?v=35"></script>
+  <script src="js/admin.js?v=36"></script>
 </body>
 </html>
