@@ -36,6 +36,13 @@ Depois abra http://localhost:5173 no navegador.
 3. Em https://vercel.com, entre com a conta do GitHub, clique em **Add New → Project**, escolha o repositório e clique em **Deploy**. Não precisa configurar nada (Framework: *Other*).
 4. A cada alteração enviada ao GitHub, a Vercel publica de novo sozinha.
 
+## Admin
+
+`admin.html` mostra as sugestões e o resumo do vigia (quem ficou online sem vocação). Usa o Vercel Blob e duas variáveis de ambiente na Vercel, com pelo menos 12 caracteres:
+
+- `ADMIN_SENHA`: senha para abrir a página.
+- `VIGIA_CHAVE`: chave que o vigia do PC usa para mandar o resumo, de hora em hora.
+
 ## Corrigir dados
 
 Todos os números ficam em [`js/data.js`](js/data.js):

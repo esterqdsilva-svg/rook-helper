@@ -1,22 +1,10 @@
 /* Sugestões e hunts mandadas pela galera.
    POST: qualquer pessoa manda. GET e DELETE: só com a senha (variável ADMIN_SENHA na Vercel). */
-import { createHash, timingSafeEqual } from "node:crypto";
 import { put, list, get, del } from "@vercel/blob";
+import { autorizado } from "./_auth.js";
 
 const PASTA = "sugestoes/";
-const TAM_MIN_SENHA = 12;
 const corta = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
-const hash = (s) => createHash("sha256").update(s).digest();
-
-async function autorizado(req) {
-  const senha = process.env.ADMIN_SENHA || "";
-  const dada = (req.headers.authorization || "").replace(/^Bearer /, "");
-  let texto = "";
-  try { texto = decodeURIComponent(dada); } catch (e) { /* senha mal codificada: não entra */ }
-  if (senha.length >= TAM_MIN_SENHA && timingSafeEqual(hash(texto), hash(senha))) return true;
-  await new Promise((r) => setTimeout(r, 1000)); // atrasa quem tenta adivinhar
-  return false;
-}
 
 async function receber(req, res) {
   const origem = req.headers.origin;
@@ -63,7 +51,7 @@ export default async function handler(req, res) {
   try {
     if (req.method === "POST") return await receber(req, res);
     if (req.method !== "GET" && req.method !== "DELETE") return res.status(405).json({ erro: "metodo" });
-    if (!(await autorizado(req))) return res.status(401).json({ erro: "senha" });
+    if (!(await autorizado(req, process.env.ADMIN_SENHA))) return res.status(401).json({ erro: "senha" });
     if (req.method === "GET") return await listar(res);
     const id = String(req.query.id || "");
     if (!id.startsWith(PASTA)) return res.status(400).json({ erro: "id" });
