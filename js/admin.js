@@ -42,6 +42,9 @@ window.addEventListener("hashchange", abrirPagina);
 
 const tempo = (min) => `${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}`;
 const visto = (min) => (min ? tempo(min) : "visto 1 vez");
+// "06:12 login": entrada lida no tibia.com com o vigia desligado, sem saber quanto tempo ficou
+const ehLogin = (h) => h.endsWith(" login");
+const faixa = (c, min, viu, de, ate) => (!min && c.horas.some((h) => ehLogin(h) && +h.slice(0, 2) >= de && +h.slice(0, 2) < ate) ? "logou" : viu ? visto(min) : "–");
 const COLUNAS = [["Char"], ["Level"], ["Logou"], ["Tempo total"], ["Maior sessão"], ["Madrugada", "00h–06h"], ["Pós-SS", "06h–11h"], ["Horários"]];
 function tabelaDia(d) {
   const caixa = el("div", "tabela-wrap");
@@ -60,10 +63,10 @@ function tabelaDia(d) {
       c.nome,
       c.l1 === c.l2 ? String(c.l2) : `${c.l1} → ${c.l2}`,
       c.vezes ? `${c.vezes}x` : "já estava",
-      visto(c.total),
+      !c.total && c.horas.length && c.horas.every(ehLogin) ? "não sei" : visto(c.total),
       c.maior ? tempo(c.maior) : "–",
-      c.vistoMad ? visto(c.madrugada) : "–",
-      c.vistoPos ? visto(c.posSS) : "–",
+      faixa(c, c.madrugada, c.vistoMad, 0, 6),
+      faixa(c, c.posSS, c.vistoPos, 6, 11),
     ].map((v) => el("td", "", v)));
     const horas = el("td", "horas");
     horas.append(...c.horas.map((h) => el("span", "", h.replace("-", "–"))));
@@ -92,7 +95,7 @@ async function mostrarVigia() {
   const horas = (Date.now() - new Date(resumo.recebido)) / 36e5;
   const info = el("p", "sub", `Último envio: ${new Date(resumo.recebido).toLocaleString("pt-BR")}.` +
     (horas > 2 ? " Faz mais de 2 horas: o vigia pode estar desligado." : "") +
-    ` Falhas: ${resumo.falhas}. Horários com margem de alguns minutos. Ficar online não prova que é bot.`);
+    ` Falhas: ${resumo.falhas}. Horários com margem de alguns minutos. "login" é a hora de entrada lida no tibia.com com o vigia desligado: não dá para saber quanto tempo ficou. Ficar online não prova que é bot.`);
   const dias = el("div", "abas"), quadro = el("div");
   const abrirDia = (d) => {
     diaAberto = d.dia;
