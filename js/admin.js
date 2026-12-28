@@ -80,7 +80,9 @@ function tabelaDia(d) {
   caixa.append(t);
   return caixa;
 }
-let diaAberto = "";
+let diaAberto = "", grupoAberto = "rookers";
+// No level 8 já dá para escolher vocação: quem chega lá sem ela é tratado como rooker
+const GRUPOS = [["rookers", "Rookers (8+)", (c) => c.l2 >= 8], ["baixos", "Abaixo do 8", (c) => c.l2 < 8]];
 async function mostrarVigia() {
   const v = $("vigia");
   const linha = el("div", "linha"), atualizar = el("button", "link-btn", "atualizar");
@@ -96,11 +98,18 @@ async function mostrarVigia() {
   const info = el("p", "sub", `Último envio: ${new Date(resumo.recebido).toLocaleString("pt-BR")}.` +
     (horas > 2 ? " Faz mais de 2 horas: o vigia pode estar desligado." : "") +
     ` Falhas: ${resumo.falhas}. Horários com margem de alguns minutos. "login" é a hora de entrada lida no tibia.com com o vigia desligado: não dá para saber quanto tempo ficou. Ficar online não prova que é bot.`);
-  const dias = el("div", "abas"), quadro = el("div");
+  const dias = el("div", "abas"), grupos = el("div", "abas"), quadro = el("div");
   const abrirDia = (d) => {
     diaAberto = d.dia;
     for (const b of dias.children) b.classList.toggle("ativa", b.dataset.dia === d.dia);
-    quadro.replaceChildren(tabelaDia(d));
+    grupos.replaceChildren(...GRUPOS.map(([id, nome, cabe]) => {
+      const b = el("button", "aba", `${nome}: ${d.chars.filter(cabe).length}`);
+      b.classList.toggle("ativa", id === grupoAberto);
+      b.onclick = () => { grupoAberto = id; abrirDia(d); };
+      return b;
+    }));
+    const chars = d.chars.filter(GRUPOS.find(([id]) => id === grupoAberto)[2]);
+    quadro.replaceChildren(chars.length ? tabelaDia({ ...d, chars }) : el("p", "sub", "Ninguém neste dia."));
   };
   dias.append(...resumo.dias.map((d) => {
     const b = el("button", "aba", d.dia.split("-").reverse().slice(0, 2).join("/"));
@@ -108,7 +117,7 @@ async function mostrarVigia() {
     b.onclick = () => abrirDia(d);
     return b;
   }));
-  v.replaceChildren(linha, info, dias, quadro);
+  v.replaceChildren(linha, info, dias, grupos, quadro);
   const inicial = resumo.dias.find((d) => d.dia === diaAberto) || resumo.dias[0];
   if (inicial) abrirDia(inicial);
 }
