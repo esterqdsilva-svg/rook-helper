@@ -24,7 +24,7 @@ function limpar(b) {
       chars: lista(d.chars, MAX_CHARS).filter((c) => c && txt(c.nome, 40)).map((c) => ({
         nome: txt(c.nome, 40), l1: num(c.l1), l2: num(c.l2), vezes: num(c.vezes),
         total: num(c.total), maior: num(c.maior), madrugada: num(c.madrugada), posSS: num(c.posSS),
-        vistoMad: c.vistoMad === true, vistoPos: c.vistoPos === true,
+        vistoMad: c.vistoMad === true, vistoPos: c.vistoPos === true, rook: c.rook === true,
         horas: lista(c.horas, 200).map((h) => txt(h, 11)).filter(Boolean),
       })),
     })),

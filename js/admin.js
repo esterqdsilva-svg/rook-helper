@@ -81,8 +81,9 @@ function tabelaDia(d) {
   return caixa;
 }
 let diaAberto = "", grupoAberto = "rookers";
-// No level 8 já dá para escolher vocação: quem chega lá sem ela é tratado como rooker
-const GRUPOS = [["rookers", "Rookers (8+)", (c) => c.l2 >= 8], ["baixos", "Abaixo do 8", (c) => c.l2 < 8]];
+// Rooker: level 8+ sem vocação (já podia ter escolhido) ou quem o vigia sabe que mora em Rookgaard (c.rook)
+const ehRooker = (c) => c.rook || c.l2 >= 8;
+const GRUPOS = [["rookers", "Rookers", ehRooker], ["baixos", "Abaixo do 8", (c) => !ehRooker(c)]];
 async function mostrarVigia() {
   const v = $("vigia");
   const linha = el("div", "linha"), atualizar = el("button", "link-btn", "atualizar");
